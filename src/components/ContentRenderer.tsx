@@ -33,7 +33,7 @@ const ContentRenderer = () => {
                 <Route path="/" element={<Page markdown={Home}/>} />
                 <Route path="/about" element={<Navigate to="/"/>} />
                 <Route path="/projects" element={<Page pagetitles={ProjTitles} markdown={Projects}/>}/>
-                <Route path="/writing" element={<Page pagetitles={BlogTitles} markdown={Writing}/>}/>
+                <Route path="/blog" element={<Page pagetitles={BlogTitles} markdown={Writing}/>}/>
                 {BlogRoutes}
                 <Route path="/music" element={<Page markdown={Music}/>}/>
                 <Route path="/gallery" element={<Page markdown={Gallery}/>}/>

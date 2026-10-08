@@ -3,11 +3,11 @@
 
 <channel>
   <title>June Yoo</title>
-  <link>https://juneyoo.dev/writing</link>
+  <link>https://june.gripe/writing</link>
   <description>June Yoo's personal blog</description>
   <item>
     <title>Implementing Camera Movement for AR Mobile Apps in Expo</title>
-    <link>https://juneyoo.dev/writing/implementing-camera-movement-for-ar-mobile-apps-in-expo</link>
+    <link>https://june.gripe/writing/implementing-camera-movement-for-ar-mobile-apps-in-expo</link>
     <description>I've recently been working on Astrarium, a cross-platform mobile astronomy tool.</description>
   </item>
 </channel>

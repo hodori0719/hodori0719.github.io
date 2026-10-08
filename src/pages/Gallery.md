@@ -1,4 +1,3 @@
-![temeraire](../assets/fighting.jpeg "Temeraire")
 ***School***. Oil on canvas.
 
 ---

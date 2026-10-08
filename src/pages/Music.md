@@ -1,6 +1,6 @@
 I'm a composer, arranger, and orchestrator. My music focuses obsessively on orchestration, as well as practicality, pastiche, and post-irony.
 
-Over the last decade, most of my musical energy has been spent on large symphonic arrangements of popular music, of which I wrote around 5 hours in all. These have been performed regularly by the [Davenport Pops Orchestra](http://www.dpops.com), which I led for 3 years, as well the Austin Civic Orchestra, Atlas Orquesta, and various collegiate/high school orchestras around the world.
+My most recent work has mostly focused on large symphonic arrangements of popular music, which have been performed regularly by the [Davenport Pops Orchestra](http://www.dpops.com), which I led for 3 years, as well as many community, collegiate, and high school orchestras around the world.
 
 ## Playing My Music
 
@@ -9,6 +9,10 @@ I typically provide scores free of charge for student-run organizations. Please 
 ## Selected Works
 
 The instrumentation uses fairly standard shorthand—an asterisk denotes that one player is on the standard auxiliary counterpart[^2] throughout, while 2d1 might denote that one of two players doubles on auxiliary. Exact instrumentation is listed on the page for the piece.
+
+\
+Rutter, John — **Suite For Strings** 12' (2026)\
+_Concert Band_ 3\*.2.3* / cl 1.3.1.1.0 / sax 0.2.1.1 / 4.3.3.1.2 / 6p / hp.cb
 
 \
 [**Songs for Hatsune Miku and Orchestra**](work/miku) 25' (2026)\
@@ -99,6 +103,6 @@ Everhart, Nelson — **The Great Journey (Main theme from Wizard101)**[^4] 2' (2
 _Orchestra_ 3\*.2\*.2\*.2 / 4.2.3.1 / t.2p / cel.hp / str
 
 [^1]: Most of my arrangements were originally written for rather strange ensembles, so please contact me and I can reorchestrate for a more standard instrumentation.
-[^2]: Auxiliaries as used on this page (if there are multiple per family, it might be written as 2** or 2\*2\*, etc.). **Flute:** piccolo, then alto. **Oboe:** cor anglais. **Clarinet:** bass clarinet, then Eb/D. No distinction of key is made. **Bassoon**: contrabassoon. **Trumpet**: cornet, then flugelhorn, then piccolo. No distinction of key is made. **Trombone**: alto. No distinction between tenor or bass is made. **Tuba**: euphonium, then cimbasso. No distinction of key is made.
+[^2]: Auxiliaries as used on this page (if there are multiple per family, it might be written as 2** or 2\*2\*, etc.). **Flute:** piccolo, then alto. **Oboe:** cor anglais. **Clarinet:** bass clarinet, then Eb/D, then alto/contralto, then contrabass. No distinction of key is made. **Bassoon**: contrabassoon. **Trumpet**: cornet, then flugelhorn, then piccolo. No distinction of key is made. **Trombone**: alto. No distinction between tenor or bass is made. **Tuba**: euphonium, then cimbasso. No distinction of key is made.
 [^3]: Includes certain sections drafted by collaborators, with myself as the advisor and editor. By piece: **KPop Demon Hunters:** Kira Tang. **Let You Break My Heart Again & Lovesick:** Andy Wong, Helen Zhou. **The TikTok Medley:** Kira Tang.
 [^4]: seen by the awesome Nelson Everhart himself!
