@@ -1,4 +1,4 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
 Disallow:
-Sitemap: https://juneyoo.dev/sitemap.txt
+Sitemap: https://june.gripe/sitemap.txt
