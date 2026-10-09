@@ -29,7 +29,9 @@ export const ProjectIndex: Blog[] = [
     },
 ]
 
-export const BlogIndex: Blog[] = [
+// Hidden on the live site while posts are being revised (shown on the dev server).
+// Keep the check inline: the build then leaves these posts out of the bundle entirely.
+export const BlogIndex: Blog[] = process.env.NODE_ENV === 'production' ? [] : [
     {
         titleElem: {
             title: "El Camino Real",

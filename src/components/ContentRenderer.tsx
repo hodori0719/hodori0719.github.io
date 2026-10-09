@@ -1,13 +1,16 @@
 import Home from '../pages/Home.md';
 import Projects from '../pages/Projects.md';
-import Writing from '../pages/Writing.md';
 import Music from '../pages/Music.md';
-import Gallery from '../pages/Gallery.md';
 // import Arranging from '../pages/Arranging.md';
 import Page from '../routes/Page';
 import { Route, Routes, Navigate } from 'react-router-dom';
 import { BlogIndex, ProjectIndex, MusicIndex } from '../pages/BlogIndex';
 import Contact from '../routes/ContactForm';
+
+// Blog pages are hidden on the live site while posts are being revised; in
+// production these are empty and the routes below send visitors home.
+const Writing: string = process.env.NODE_ENV === 'production' ? '' : require('../pages/Writing.md');
+const Gallery: string = process.env.NODE_ENV === 'production' ? '' : require('../pages/Gallery.md');
 
 const ContentRenderer = () => {
     const BlogRoutes = []
@@ -33,10 +36,14 @@ const ContentRenderer = () => {
                 <Route path="/" element={<Page markdown={Home}/>} />
                 <Route path="/about" element={<Navigate to="/"/>} />
                 <Route path="/projects" element={<Page pagetitles={ProjTitles} markdown={Projects}/>}/>
-                <Route path="/blog" element={<Page pagetitles={BlogTitles} markdown={Writing}/>}/>
+                {process.env.NODE_ENV === 'production'
+                    ? <Route path="/blog/*" element={<Navigate to="/" replace/>}/>
+                    : <Route path="/blog" element={<Page pagetitles={BlogTitles} markdown={Writing}/>}/>}
                 {BlogRoutes}
                 <Route path="/music" element={<Page markdown={Music}/>}/>
-                <Route path="/gallery" element={<Page markdown={Gallery}/>}/>
+                {process.env.NODE_ENV === 'production'
+                    ? <Route path="/gallery" element={<Navigate to="/" replace/>}/>
+                    : <Route path="/gallery" element={<Page markdown={Gallery}/>}/>}
                 <Route path="/contact" element={<Contact/>}/>
             </Routes>
         </div>
