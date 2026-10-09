@@ -9,25 +9,53 @@ import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Link } from 'react-router-dom';
 import BlogEntry from '../components/BlogEntry';
 import { BlogTitle } from '../pages/BlogIndex';
+import EntryList, { SortOption } from '../components/EntryList';
+import MusicWorkList from '../components/MusicWorkList';
+import ExternalLink, { isExternal } from '../components/ExternalLink';
+
+const time = (t: BlogTitle) => Date.parse(t.date) || 0;
+
+const titleSorts: SortOption<BlogTitle>[] = [
+    { key: 'default', label: 'Default' },
+    { key: 'newest', label: 'Newest', compare: (a, b) => time(b) - time(a) },
+    { key: 'oldest', label: 'Oldest', compare: (a, b) => time(a) - time(b) },
+    { key: 'title', label: 'Title', compare: (a, b) => a.title.localeCompare(b.title) },
+];
+
+// custom elements usable from the markdown pages
+const embeds = { 'music-list': MusicWorkList } as any;
 
 const Page = ({ pagetitles, markdown } : { pagetitles?: BlogTitle[], markdown: string }) => {
     const [markdownText, setMarkdownText] = React.useState('');
     const [loading, setLoading] = React.useState(true)
 
     React.useEffect(() => {
+        // Every route reuses this component, so a slow fetch for the page we just
+        // left could land after the new one and overwrite it. Drop stale results.
+        let current = true;
         setLoading(true);
         fetch(markdown)
             .then((response) => response.text())
-            .then((text) => setMarkdownText(text))
-            .then(() => setLoading(false));
+            .then((text) => {
+                if (!current) return;
+                setMarkdownText(text);
+                setLoading(false);
+            });
+        return () => { current = false; };
     }, [markdown]);
 
-    const titles = []
-    if (pagetitles) {
-        for (var title of pagetitles) {
-            titles.push(<BlogEntry props={title}/>)
-        }
-    }
+    const titles = pagetitles && (
+        <EntryList
+            items={pagetitles}
+            getId={t => t.url}
+            getTags={t => t.tags || []}
+            getSearchText={t => [t.title, t.desc, t.date, ...(t.tags || [])].join(' ')}
+            sorts={titleSorts}
+            placeholder='Search'
+            noun={['post', 'posts']}
+            renderItem={t => <BlogEntry props={t}/>}
+        />
+    )
 
     return (
         <>
@@ -42,6 +70,7 @@ const Page = ({ pagetitles, markdown } : { pagetitles?: BlogTitle[], markdown: s
                     remarkPlugins={[remarkGfm, remarkMath]}
                     rehypePlugins={[rehypeKatex, rehypeRaw]}
                     components={{
+                        ...embeds,
                         code(props) {
                             const {children, className, node, ...rest} = props
                             const match = /language-(\w+)/.exec(className || '')
@@ -61,16 +90,16 @@ const Page = ({ pagetitles, markdown } : { pagetitles?: BlogTitle[], markdown: s
                         },
                         a(props) {
                             const {children, className, node, ...rest} = props
-                            const match = /#user-content-/.exec(props.href || '')
-                            return !match ? (
-                                <Link to={props.href || ''}>
-                                    {props.children}
-                                </Link>
-                            ) : (
-                                <a {...rest} className={className} href={props.href}>
-                                    {props.children}
-                                </a>
-                            )
+                            const href = props.href || ''
+                            // other sites: new tab with the external icon
+                            if (isExternal(href)) {
+                                return <ExternalLink {...rest} className={className} href={href}>{children}</ExternalLink>
+                            }
+                            // footnotes, mailto: and other non-route links stay plain anchors
+                            if (/#user-content-/.test(href) || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
+                                return <a {...rest} className={className} href={href}>{children}</a>
+                            }
+                            return <Link to={href}>{children}</Link>
                         }
                     }}
                 />

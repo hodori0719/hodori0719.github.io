@@ -19,7 +19,6 @@ const Navbar = () => {
             <div className='navlink'>
                 <NavLink to="/contact"><div className='activeDot'></div><div>Contact</div></NavLink>
             </div>
-            <div className="blocker"></div>
         </div>
     )
 }

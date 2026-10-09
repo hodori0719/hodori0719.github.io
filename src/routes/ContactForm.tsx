@@ -1,4 +1,6 @@
 import React from 'react';
+import ObfuscatedEmail from '../components/ObfuscatedEmail';
+import ExternalLink from '../components/ExternalLink';
 
 export default function Contact() {
   const [result, setResult] = React.useState("");
@@ -28,9 +30,9 @@ export default function Contact() {
 
   return (
     <>
-      <form onSubmit={onSubmit}>
-        <p>For any messages, please provide your information below and I will get back to you as soon as possible. Alternatively, you can directly reach me at the email address available on my <a href="https://www.linkedin.com/in/juneyoo/">LinkedIn</a> profile.</p>
-        <h2>Name</h2>
+        <p>For any messages, please reach me at <ObfuscatedEmail />.  Alternatively, you can reach me through <ExternalLink href="https://www.linkedin.com/in/juneyoo/">LinkedIn</ExternalLink>.</p>
+{/*         <form onSubmit={onSubmit}>
+      <h2>Name</h2>
         <input type="text" name="name" required/>
         <h2>Email</h2>
         <input type="email" name="email" required/>
@@ -41,7 +43,7 @@ export default function Contact() {
       </form>
       { result &&
         <span className='formResult'>{result}</span>
-      }
+      } */}
     </>
   );
 }

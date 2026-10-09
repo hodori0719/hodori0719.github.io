@@ -324,14 +324,6 @@ a .activeDot {
   text-decoration: none;
 }
 
-.blocker {
-  top: 0;
-  width: 6px;
-  height: 100%;
-  padding-right: .5rem;
-  position: absolute;
-}
-
 .content {
   width: 100%;
   font-size: 1rem;
@@ -626,4 +618,361 @@ form button:hover {
   .blogTime {
     white-space: normal;
   }
+}
+
+/* shared entry list (search / sort / tag filter) */
+.entryList {
+  margin-top: 2.5rem;
+}
+
+.entryControls {
+  font-family: ui-sans-serif, system-ui, Arial, sans-serif;
+  font-size: .875rem;
+  line-height: 1.25rem;
+  color: gray;
+  margin-bottom: 2.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--lightGray);
+}
+
+.entryControlsRow {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.entryControls svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* search and sort share one field style so their edges are obvious */
+.entrySearch, .entrySort {
+  box-sizing: border-box;
+  height: 2.25rem;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--lightGray);
+  border-radius: .375rem;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.entrySearch {
+  flex: 1;
+  min-width: 0;
+  gap: .5rem;
+  padding: 0 .75rem;
+  cursor: text;
+}
+
+.entrySearch:hover, .entrySort:hover {
+  border-color: #c4c4c4;
+}
+
+.entrySearch:focus-within, .entrySort:focus-within {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.entrySearch input {
+  flex: 1;
+  min-width: 0;
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  line-height: 1.25rem;
+  color: var(--black);
+  background: none;
+  border: 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.entrySearch input::placeholder {
+  color: #aaa;
+}
+
+.entrySearch input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.entryCount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding: 0 .25rem;
+}
+
+.entrySort {
+  position: relative;
+  gap: .375rem;
+  padding: 0 .625rem;
+  color: var(--black);
+  cursor: pointer;
+}
+
+.entrySortLabel {
+  color: gray;
+}
+
+.entrySortValue {
+  white-space: nowrap;
+}
+
+.entrySort svg {
+  color: gray;
+}
+
+/* invisible native select covering the whole field */
+.entrySort select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.entryTags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  row-gap: .25rem;
+  margin-top: .75rem;
+}
+
+.entryTag {
+  display: flex;
+  align-items: center;
+  font: inherit;
+  color: gray;
+  background: none;
+  border: 0;
+  padding: .125rem 0;
+  cursor: pointer;
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.entryTag .activeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  margin-right: .375rem;
+  background-color: var(--lightGray);
+  transition: background-color 0.2s;
+}
+
+.entryTag:hover:not(:disabled) {
+  color: var(--secondary);
+}
+
+.entryTag.active {
+  color: var(--primary);
+}
+
+.entryTag.active .activeDot {
+  background-color: var(--primary);
+}
+
+.entryTag:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.entryTagCount {
+  margin-left: .3rem;
+  font-size: .75rem;
+  color: #aaa;
+  font-variant-numeric: tabular-nums;
+}
+
+.entryCount {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.entryClear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: #aaa;
+  cursor: pointer;
+  transition: color 0.2s, background-color 0.2s;
+}
+
+.entryClear svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.entryClear:hover, .entryClear:focus-visible {
+  color: var(--secondary);
+  background: var(--lightPrimary);
+  outline: none;
+}
+
+.entryEmpty {
+  color: gray;
+}
+
+/* the controls come first, so the first entry shouldn't get a divider */
+.content .entryControls + .pageTitle {
+  padding-top: 0;
+  border-top: none;
+}
+
+.musicWork {
+  margin-bottom: 2.75rem;
+}
+
+
+@media (max-width: 640px) {
+  .entryControlsRow {
+    flex-wrap: wrap;
+    row-gap: .5rem;
+  }
+  .entrySearch {
+    flex-basis: 100%;
+  }
+  .entryCount {
+    margin-right: auto;
+  }
+}
+
+/* instrumentation shorthand: each section explains itself on hover / focus */
+.instToken {
+  position: relative;
+  cursor: help;
+  text-decoration: underline dotted var(--lightGray);
+  text-underline-offset: 3px;
+  border-radius: 2px;
+  outline: none;
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+
+.instToken:hover, .instToken:focus-visible {
+  color: var(--secondary);
+  text-decoration-color: var(--primary);
+}
+
+.instToken::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translate(-50%, 4px);
+  width: max-content;
+  max-width: min(16rem, 80vw);
+  padding: .375rem .625rem;
+  border-radius: .375rem;
+  background: var(--black);
+  color: white;
+  font-family: ui-sans-serif, system-ui, Arial, sans-serif;
+  font-style: normal;
+  font-size: .75rem;
+  line-height: 1.1rem;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+  z-index: 10;
+}
+
+.instToken:hover::after, .instToken:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+@media (hover: none) {
+  .instToken:focus {
+    color: var(--secondary);
+    text-decoration-color: var(--primary);
+  }
+  .instToken:focus::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* only one bubble at a time: the one under the pointer wins */
+.instCode:hover .instToken:not(:hover)::after {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+/* obfuscated email: decoys are hidden by class, so copying skips them */
+.obX {
+  display: none;
+}
+
+.obEmail {
+  font-weight: bold;
+  color: var(--primary);
+  cursor: pointer;
+  border-radius: 2px;
+  outline: none;
+  transition: color 0.2s;
+}
+
+.obEmail:hover, .obEmail:focus-visible, .obEmail.copied {
+  color: var(--secondary);
+}
+
+.obEmail:focus-visible {
+  box-shadow: 0 0 0 2px var(--lightPrimary);
+}
+
+/* small icons that follow link text (external ↗, copy, check). Drawn as ::after so
+   they are never copied with the text; the U+2060 word joiner keeps them on the
+   same line as the last word. Plain background images (colour baked in) rather than
+   masks, which some browsers don't apply to inline boxes. */
+.obEmail::after {
+  content: '\2060';
+  padding-left: 1em;
+  background: var(--icon) no-repeat right 55% / .8em;
+}
+
+/* separate rule: a browser without :has() drops only this one, not the email icon */
+.content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg))::after {
+  content: '\2060';
+  padding-left: 1em;
+  background: var(--icon) no-repeat right 55% / .8em;
+}
+
+.content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg)) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2379ae2e' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5'/%3E%3Cpath d='M19 5l-8 8'/%3E%3Cpath d='M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4'/%3E%3C/svg%3E"); }
+.content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg)):hover { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232C5F2D' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5'/%3E%3Cpath d='M19 5l-8 8'/%3E%3Cpath d='M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4'/%3E%3C/svg%3E"); }
+.obEmail { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2379ae2e' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+.obEmail:hover, .obEmail:focus-visible { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232C5F2D' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+.obEmail.copied { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232C5F2D' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
