@@ -21,6 +21,7 @@ function App() {
     return (
         <div className="App">
           <ThemeFilters/>
+          <div className="themeBackdrop" aria-hidden="true"></div>
           <PrivateProvider>
           <ThemeHub>
           <div className="container">

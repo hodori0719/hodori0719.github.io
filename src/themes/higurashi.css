@@ -31,38 +31,24 @@
   color: var(--hg-text);
 }
 
-:root[data-theme="higurashi"] body::before {
-  content: '';
-  position: fixed;
-  /* reaches under iOS Safari's status bar and toolbar (see --bleed* in App.css) */
-  top: var(--bleedTop);
-  right: 0;
-  bottom: var(--bleedBottom);
-  left: 0;
-  min-height: var(--bleedHeight);
-  z-index: -1;
-  pointer-events: none;
-  background: var(--hg-photo) center 30% / cover no-repeat;
-}
-
-/* classic NVL mode: the whole screen dimmed, text straight on top of it */
+/* The photo, dimmed evenly for classic NVL mode (text straight on top of it).
+   It's a real element (.themeBackdrop, see App.css), not a pseudo-element, and
+   not quite opaque: iOS Safari only lets a fixed layer show through its status
+   bar and toolbar if it's an element and see-through; an opaque one is cut off
+   at the bars. */
 :root[data-theme="higurashi"] .App {
   position: relative;
   isolation: isolate;
 }
 
-:root[data-theme="higurashi"] .App::before {
-  content: '';
-  position: fixed;
-  /* reaches under iOS Safari's status bar and toolbar (see --bleed* in App.css) */
-  top: var(--bleedTop);
-  right: 0;
-  bottom: var(--bleedBottom);
-  left: 0;
-  min-height: var(--bleedHeight);
+:root[data-theme="higurashi"] .themeBackdrop {
+  display: block;
   z-index: -1;
-  pointer-events: none;
-  background: rgba(0, 0, 0, .58);
+  background:
+    linear-gradient(rgba(0, 0, 0, .58), rgba(0, 0, 0, .58)),
+    var(--hg-photo) center 30% / cover no-repeat,
+    rgba(18, 6, 12, .9);
+  opacity: .99;
 }
 
 /* cheap CRT-ish grain over everything */

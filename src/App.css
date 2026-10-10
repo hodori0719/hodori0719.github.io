@@ -24,6 +24,21 @@
   --bleedHeight: calc(100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
+/* A full-screen backdrop that themes can switch on and paint (a photo, say).
+   iOS Safari only shows a fixed layer through its bars if it's a real element
+   (not ::before/::after) that isn't fully opaque, so themes should keep some
+   transparency in it. */
+.themeBackdrop {
+  display: none;
+  position: fixed;
+  top: var(--bleedTop);
+  right: 0;
+  bottom: var(--bleedBottom);
+  left: 0;
+  min-height: var(--bleedHeight);
+  pointer-events: none;
+}
+
 ::selection {
   background: var(--lightPrimary);
   /* WebKit/Blink Browsers */
@@ -1103,6 +1118,8 @@ html.hubOpen {
 
 .hub {
   position: fixed;
+  /* not quite opaque (see the background below): iOS Safari cuts an opaque
+     fixed layer off at its status bar and toolbar */
   top: var(--bleedTop);
   right: 0;
   bottom: var(--bleedBottom);
@@ -1117,6 +1134,7 @@ html.hubOpen {
     calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
   overflow-y: auto;
   background-color: var(--hubBg);
+  background-color: color-mix(in srgb, var(--hubBg) 99%, transparent);
   color: #fff;
   font-family: ui-sans-serif, system-ui, Arial, sans-serif;
   transition: background-color .45s, color .45s;
