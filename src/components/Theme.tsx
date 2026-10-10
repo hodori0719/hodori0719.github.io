@@ -93,12 +93,34 @@ export function savedTheme(): Theme {
 // stinger instead of as a sudden flash. Each theme styles the hub itself (.hub)
 // in its own stylesheet.
 type HubFocus = 'theme' | 'unlock';
+type Edge = 'Top' | 'Bottom';
+const EDGES: Edge[] = ['Top', 'Bottom'];
 const HubContext = React.createContext<(from: HTMLElement, keyboard: boolean, focus: HubFocus) => void>(() => {});
 const MODES = ['Light', 'Dark'] as const;
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE = 'cubic-bezier(.7, 0, .3, 1)';
+
+// the fraction of the wipe's time at which EASE reaches `progress` (0..1), so
+// the bars can switch the moment the circle reaches them
+const bezier = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+function easeTimeAt(progress: number) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (bezier(0, 1, mid) < progress) lo = mid; else hi = mid;
+    }
+    return bezier(.7, .3, lo);
+}
+
+// How far down the page starts (body padding, --runway). In iOS Safari a theme
+// with a photo leaves a strip of page above the content and starts scrolled
+// past it, so its status bar has the photo behind it from the first frame
+// (above the very top of a page Safari can only show a flat colour).
+export const pageTop = () =>
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--runway')) || 0;
+const scrollToY = (top: number) => window.scrollTo({ top, left: 0, behavior: 'instant' as ScrollBehavior });
 
 export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [open, setOpen] = React.useState(false);
@@ -109,8 +131,9 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     // the edge strips (.themeEdge): the theme's own, or the hub's colour while
     // it's open. iOS Safari reads their colour for its bars only when they
     // appear, so each change swaps in fresh ones (a new key).
-    const [edgeColor, setEdgeColor] = React.useState<string | null>(null);
-    const [edgeKey, setEdgeKey] = React.useState(0);
+    const [edgeColor, setEdgeColor] = React.useState<Record<Edge, string | null>>({ Top: null, Bottom: null });
+    const [edgeKey, setEdgeKey] = React.useState<Record<Edge, number>>({ Top: 0, Bottom: 0 });
+    const edgeTimers = React.useRef<ReturnType<typeof setTimeout>[]>([]);
     // a theme's spinning logo (3.6s a turn) is phased to the page clock, fixed
     // once per copy of the hub, so a fresh copy carries on at the same angle
     const spinDelay = React.useMemo(() => -(performance.now() % 3600), [hubKey, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,19 +146,21 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [answer, setAnswer] = React.useState('');
     const [answerState, setAnswerState] = React.useState<'idle' | 'checking' | 'wrong' | 'right'>('idle');
 
-    // iOS Safari colours the strips above and below the page from the page's
-    // background (and <meta name="theme-color">), which know nothing of the hub.
-    // While it covers the screen, paint both with the hub's colour (--hubBg);
-    // `false` hands them back to the current theme.
-    const tintEdges = (on: boolean) => {
+    // iOS Safari colours its status bar (Top) and toolbar (Bottom) from fixed
+    // elements at those edges, or at the very top of a page from the page's
+    // background, none of which know about the hub (it's cut off at the bars).
+    // While the hub covers an edge, paint that bar with the hub's colour
+    // (--hubBg); `false` hands it back to the theme.
+    const tintEdge = (edge: Edge, on: boolean) => {
         const root = document.documentElement;
+        const color = on ? getComputedStyle(root).getPropertyValue('--hubBg').trim() : null;
+        setEdgeColor(c => ({ ...c, [edge]: color }));
+        setEdgeKey(k => ({ ...k, [edge]: k[edge] + 1 }));
+        if (edge !== 'Top') return;
         const meta = document.querySelector('meta[name="theme-color"]');
-        setEdgeColor(on ? getComputedStyle(root).getPropertyValue('--hubBg').trim() : null);
-        setEdgeKey(k => k + 1);
-        if (on) {
-            const color = getComputedStyle(root).getPropertyValue('--hubBg').trim();
+        if (color) {
             root.style.backgroundColor = color;
-            document.body.style.backgroundColor = color;   // what Safari reads at the very top
+            document.body.style.backgroundColor = color;
             meta?.setAttribute('content', color);
         } else {
             root.style.removeProperty('background-color');
@@ -143,17 +168,34 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
             meta?.setAttribute('content', config((root.dataset.theme as Theme | undefined) ?? 'default').themeColor);
         }
     };
+    const clearEdgeTimers = () => { edgeTimers.current.forEach(clearTimeout); edgeTimers.current = []; };
 
-    // a circle centred on the button that opened the hub; full size covers the
-    // hub. Measured in the hub's own box, which reaches past the screen's edges
-    // on iPhones (under the status bar and toolbar).
-    const circle = (full: boolean) => {
+    // the circle: centred on the button that opened the hub, full size covers
+    // the hub; measured in the hub's own box
+    const geometry = () => {
         const box = hub.current?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
         const b = opener.current?.getBoundingClientRect();
         const x = (b ? b.left + b.width / 2 : window.innerWidth / 2) - box.left;
         const y = (b ? b.top + b.height / 2 : window.innerHeight / 2) - box.top;
-        const r = full ? Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) : 0;
-        return `circle(${r}px at ${x}px ${y}px)`;
+        const r = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y));
+        // how far the circle must grow to reach the middle of each bar's edge
+        const reach = { Top: Math.hypot(box.width / 2 - x, y), Bottom: Math.hypot(box.width / 2 - x, box.height - y) };
+        return { x, y, r, reach };
+    };
+    const circle = (full: boolean) => {
+        const { x, y, r } = geometry();
+        return `circle(${full ? r : 0}px at ${x}px ${y}px)`;
+    };
+    // each bar switches when the circle reaches it: growing, at that radius;
+    // shrinking, when it falls back inside it
+    const scheduleEdges = (opening: boolean, duration: number) => {
+        clearEdgeTimers();
+        const { r, reach } = geometry();
+        for (const edge of EDGES) {
+            const share = Math.min(1, reach[edge] / r);
+            const at = duration * easeTimeAt(opening ? share : 1 - share);
+            edgeTimers.current.push(setTimeout(() => tintEdge(edge, opening), at));
+        }
     };
 
     const show = React.useCallback((from: HTMLElement, keyboard: boolean, focus: HubFocus) => {
@@ -175,14 +217,11 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         document.documentElement.classList.add('hubOpen');
         const duration = reducedMotion() ? 0 : 520;
         el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration, easing: EASE });
-        // the bars follow once the circle has covered most of the screen
-        // (unless the hub is already closing)
-        const tint = setTimeout(() => { if (hub.current && !busy.current) tintEdges(true); }, duration * .6);
+        scheduleEdges(true, duration);
         const field = el.querySelector<HTMLInputElement>('.hubUnlock input');
         if (focusOn.current === 'unlock' && field) field.focus({ preventScroll: true });
         else if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]')?.focus();
         else el.focus({ preventScroll: true });
-        return () => clearTimeout(tint);
     }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // the hub's colours never outlive it (e.g. if it's unmounted while open)
@@ -198,8 +237,12 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         const el = hub.current;
         if (!el) return;
         busy.current = true;
-        tintEdges(false);                         // the page is about to show at the edges
-        await el.animate([{ clipPath: circle(true) }, { clipPath: circle(false) }], { duration: reducedMotion() ? 0 : 460, easing: EASE, fill: 'forwards' }).finished;
+        const duration = reducedMotion() ? 0 : 460;
+        scheduleEdges(false, duration);
+        await el.animate([{ clipPath: circle(true) }, { clipPath: circle(false) }], { duration, easing: EASE, fill: 'forwards' }).finished;
+        // make sure both bars are back (a timer may not have fired yet)
+        clearEdgeTimers();
+        for (const edge of EDGES) tintEdge(edge, false);
         document.documentElement.classList.remove('hubOpen');
         setOpen(false);
         busy.current = false;
@@ -217,10 +260,14 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         setSwitching(true);                       // the logo spins
         setFaded(true);                           // and the cards fade
         await sleep(reducedMotion() ? 0 : 280);
+        const runway = pageTop();
         applyTheme(id);                           // the hub recolours to the new theme
         setTheme(id);
         try { localStorage.setItem(STORAGE_KEY, id); } catch { /* still switches for this visit */ }
-        tintEdges(true);                          // and so do the browser's edges
+        clearEdgeTimers();
+        for (const edge of EDGES) tintEdge(edge, true);   // and so do the browser's bars
+        // keep the page where it was if the new theme has a different runway
+        if (pageTop() !== runway) scrollToY(Math.max(0, window.scrollY + pageTop() - runway));
         await sleep(reducedMotion() ? 0 : 620);
         setSwitching(false);
         // iOS Safari samples a full-screen layer's colour for its edges when the
@@ -259,12 +306,12 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
 
     return (
         <HubContext.Provider value={show}>
-            {(['Top', 'Bottom'] as const).map(edge => (
+            {EDGES.map(edge => (
                 <div
-                    key={edge + edgeKey}
+                    key={edge + edgeKey[edge]}
                     className={`themeEdge themeEdge${edge}`}
                     aria-hidden='true'
-                    style={edgeColor ? { display: 'block', backgroundColor: edgeColor, zIndex: 101 } : undefined}
+                    style={edgeColor[edge] ? { display: 'block', backgroundColor: edgeColor[edge]!, zIndex: 101 } : undefined}
                 />
             ))}
             {children}

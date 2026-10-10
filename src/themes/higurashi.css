@@ -54,7 +54,13 @@
 }
 
 @supports (-webkit-touch-callout: none) {
-  /* iOS: the page copy behind the bars, and the fixed one in the same shape */
+  /* iOS: the page copy behind the bars, and the fixed one in the same shape.
+     The grain and vignette (body::after elsewhere) are painted into both, as
+     a fixed layer they'd stop at the bars and leave them brighter. A runway
+     above the content puts photo behind the status bar from the first frame. */
+  :root[data-theme="higurashi"] {
+    --runway: 100px;
+  }
   :root[data-theme="higurashi"] .themeBackdropFlow {
     display: block;
   }
@@ -63,6 +69,17 @@
     bottom: auto;
     height: var(--flowHeight);
     min-height: 0;
+  }
+  :root[data-theme="higurashi"] .themeBackdrop, :root[data-theme="higurashi"] .themeBackdropFlow > div {
+    background:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .45) 100%),
+      linear-gradient(rgba(0, 0, 0, .58), rgba(0, 0, 0, .58)),
+      var(--hg-photo) center 30% / cover no-repeat,
+      #12060c;
+  }
+  :root[data-theme="higurashi"] body::after {
+    content: none;
   }
 }
 
