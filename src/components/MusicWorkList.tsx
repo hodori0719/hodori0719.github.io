@@ -35,10 +35,25 @@ const InstrumentationCode = ({ work }: { work: MusicWork }) => (
     </span>
 );
 
+// Footnote label -> the number remark gave it, read from the rendered references
+// (<a href="#user-content-fn-collab">4</a>) inside this element's children.
+function footnoteNumbers(node: React.ReactNode, out: Record<string, string> = {}) {
+    React.Children.forEach(node, child => {
+        if (!React.isValidElement(child)) return;
+        const props = child.props as { href?: string, children?: React.ReactNode };
+        const m = /^#user-content-fn-(.+)$/.exec(props.href || '');
+        if (m) out[m[1]] = String(props.children);
+        else footnoteNumbers(props.children, out);
+    });
+    return out;
+}
+
 // Embedded from Music.md as <music-list>. Its markdown children only hold the
-// footnote references ([^3] etc.) so remark keeps those definitions; the list
-// renders its own links to them instead.
-const MusicWorkList = () => {
+// footnote references ([^collab] etc.): that keeps remark rendering those
+// footnotes and tells us their numbers. The list renders its own links to them.
+const MusicWorkList = ({ children }: { children?: React.ReactNode }) => {
+    const numbers = footnoteNumbers(children);
+
     const Work = (w: MusicWork, index: number, visible: MusicWork[]) => {
         let ref = null;
         if (w.note !== undefined) {
@@ -52,7 +67,7 @@ const MusicWorkList = () => {
                         data-footnote-ref
                         aria-describedby='footnote-label'
                     >
-                        {w.note}
+                        {numbers[w.note] ?? '?'}
                     </a>
                 </sup>
             );

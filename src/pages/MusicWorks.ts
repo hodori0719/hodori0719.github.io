@@ -15,8 +15,9 @@ export type MusicWork = {
     layout: Layout,
     instruments: Instruments,
     tags: string[],
-    // footnote number from Music.md, e.g. 3 for [^3]
-    note?: number,
+    // footnote label in Music.md, e.g. 'collab' for [^collab]; the number shown
+    // is whatever the page's footnote numbering gives it
+    note?: string,
 }
 
 // newest first; ties keep this order
@@ -66,7 +67,7 @@ export const MusicWorks: MusicWork[] = [
             strings: 1,
         },
         tags: ["Orchestra", "Film", "Pop"],
-        note: 3,
+        note: 'collab',
     },
     {
         id: "mendelssohn-quartet-2",
@@ -126,7 +127,7 @@ export const MusicWorks: MusicWork[] = [
             harp: 1, strings: 1,
         },
         tags: ["Orchestra", "Pop"],
-        note: 3,
+        note: 'collab',
     },
     {
         id: "somewhere-in-my-memory",
@@ -186,7 +187,7 @@ export const MusicWorks: MusicWork[] = [
             percussion: 4, piano: 1, harp: 1, strings: 1,
         },
         tags: ["Orchestra", "Pop"],
-        note: 3,
+        note: 'collab',
     },
     {
         id: "totoro",
@@ -354,6 +355,6 @@ export const MusicWorks: MusicWork[] = [
             strings: 1,
         },
         tags: ["Orchestra", "Video Games"],
-        note: 4,
+        note: 'everhart',
     },
 ]
