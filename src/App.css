@@ -880,7 +880,10 @@ form button:hover {
   position: absolute;
   left: 50%;
   bottom: calc(100% + 6px);
-  transform: translate(calc(-50% + var(--tip-shift, 0px)), 4px);
+  /* horizontal placement (not animated) is kept apart from the small
+     vertical slide-in (animated), so a re-anchored bubble never slides sideways */
+  translate: -50% 0;
+  transform: translateY(4px);
   width: max-content;
   max-width: min(18rem, 85vw);
   padding: .5rem .75rem;
@@ -903,7 +906,19 @@ form button:hover {
 .instGroup:hover::after, .instGroup:focus-visible::after {
   opacity: 1;
   visibility: visible;
-  transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
+  transform: translateY(0);
+}
+
+/* near the content column's edges, line up with the group instead of centring */
+.instGroup[data-align="start"]::after {
+  left: 0;
+  translate: 0 0;
+}
+
+.instGroup[data-align="end"]::after {
+  left: auto;
+  right: 0;
+  translate: 0 0;
 }
 
 @media (hover: none) {
@@ -914,7 +929,7 @@ form button:hover {
   .instGroup:focus::after {
     opacity: 1;
     visibility: visible;
-    transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
+    transform: translateY(0);
   }
 }
 

@@ -15,17 +15,16 @@ const sorts: SortOption<MusicWork>[] = [
     { key: 'length', label: 'Longest', compare: (a, b) => minutes(b.duration) - minutes(a.duration) },
 ];
 
-// Bubbles are centred over their group; near a screen edge (phones) shift them
-// back on screen, keeping an 8px margin.
-const keepTipOnScreen = (e: React.SyntheticEvent<HTMLElement>) => {
+// Bubbles are centred over their group. If that would cross the edge of the
+// content column (the page's own side margins), line the bubble up with the
+// group's left or right edge instead.
+const placeTip = (e: React.SyntheticEvent<HTMLElement>) => {
     const el = e.currentTarget;
+    const column = (el.closest('.content') || document.documentElement).getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const width = parseFloat(getComputedStyle(el, '::after').width) || 0;
     const left = r.left + r.width / 2 - width / 2;
-    const margin = 8, room = document.documentElement.clientWidth;
-    const shift = left < margin ? margin - left
-        : left + width > room - margin ? room - margin - (left + width) : 0;
-    el.style.setProperty('--tip-shift', `${shift}px`);
+    el.dataset.align = left < column.left ? 'start' : left + width > column.right ? 'end' : 'center';
 };
 
 // The compiled shorthand. Each group (woodwinds, brass, ...) is one hover/focus
@@ -44,8 +43,8 @@ const InstrumentationCode = ({ work }: { work: MusicWork }) => (
                         tabIndex={0}
                         data-tip={lines.join('\n')}
                         aria-label={`${g.label}: ${lines.join(', ')}`}
-                        onMouseEnter={keepTipOnScreen}
-                        onFocus={keepTipOnScreen}
+                        onMouseEnter={placeTip}
+                        onFocus={placeTip}
                     >
                         {code}
                     </span>
