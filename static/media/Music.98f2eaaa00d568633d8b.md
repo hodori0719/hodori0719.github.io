@@ -1,12 +1,12 @@
-I'm a composer, arranger, and transcriber. My symphonic arrangements of popular music have been performed regularly "around the world,"[^0] including by the [Davenport Pops Orchestra](http://davenportpops.com) that I led for three years, as well as many community, collegiate, and high school orchestras. I particularly enjoy working with amateur musicians, lowbrow music, and (light) polystylism.
+I'm an arranger, transcriber, and composer. My symphonic arrangements of popular music have been performed regularly "around the world,"[^0] including by the [Davenport Pops Orchestra](http://davenportpops.com) that I led for three years, as well as many community, collegiate, and high school orchestras. I particularly enjoy working with amateur musicians, lowbrow and/or topical material, and (light) polystylism.
 
 ## Playing my music
 
-I typically provide scores free of charge for student-run organizations. Otherwise, my scores, listed below, are available for purchase[^1], and I may or may not be available for commission. Please contact me [here](/contact). 
+I typically provide everything free of charge for student-run organizations. Otherwise, scores and parts, listed below, are available for purchase[^1], and I may or may not be available for commission. Please contact me [here](/contact). 
 
 ## Selected works
 
-The instrumentation uses a highly compact shorthand where each section is written as its main instrument followed by a slot for each auxiliary[^2], joined by +. Hover over (or tap) any section to see the instruments it stands for.
+The instrumentation uses a compacted shorthand where each section is written as its main instrument followed by a slot for each auxiliary[^2], joined by +. Hover/tap any section to see the instruments it stands for.
 
 <music-list>
 
