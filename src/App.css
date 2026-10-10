@@ -6,6 +6,9 @@
   --black: #111827;
   --lightGray: #dddddd;
   --lightPrimary: #87c53044;
+  /* the two colours the loading placeholders pulse between (themes set their own) */
+  --pulseA: var(--lightGray);
+  --pulseB: whitesmoke;
 }
 
 ::selection {
@@ -48,10 +51,10 @@ a:hover {
 
 @keyframes loading {
   from {
-    background-color: var(--lightGray);
+    background-color: var(--pulseA);
   }
   to {
-    background-color: whitesmoke;
+    background-color: var(--pulseB);
   }
 }
 
@@ -135,19 +138,19 @@ a:hover {
 }
 
 iframe {
-  background-color: var(--lightGray);
+  background-color: var(--pulseA);
   animation: pulse-gray 2s infinite;
 }
 
 @keyframes pulse-gray {
   0% {
-    background-color: whitesmoke;
+    background-color: var(--pulseB);
   }
   50% {
-    background-color: var(--lightGray);
+    background-color: var(--pulseA);
   }
   100% {
-    background-color: whitesmoke;
+    background-color: var(--pulseB);
   }
 }
 

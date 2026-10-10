@@ -30,6 +30,8 @@
   --black: #4f3f47;                  /* main text: cocoa instead of black */
   --lightGray: #f1dfe4;
   --lightPrimary: rgba(255, 229, 138, .6);
+  --pulseA: var(--tt-pink-soft);     /* loading placeholders */
+  --pulseB: #fff;
   --tt-logo: 'Montserrat', 'Arial Black', sans-serif;
   --tt-hand: 'Coming Soon', 'Comic Sans MS', 'Chalkboard SE', cursive;
   --tt-round: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Arial Rounded MT Bold', sans-serif;

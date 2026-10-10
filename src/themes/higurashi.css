@@ -8,6 +8,8 @@
   --black: #f4ede0;              /* used as the main text colour */
   --lightGray: rgba(255, 236, 214, .28);
   --lightPrimary: rgba(255, 90, 40, .38);
+  --pulseA: rgba(255, 236, 214, .16);   /* loading placeholders: a faint glow on the dim */
+  --pulseB: rgba(255, 236, 214, .04);
   --hg-ink: #08040a;
   --hg-text: #f4ede0;
   --hg-muted: #d6c6b0;

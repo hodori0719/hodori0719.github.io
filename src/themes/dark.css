@@ -9,25 +9,13 @@
   --black: #e6e8eb;              /* used as the main text colour */
   --lightGray: #2e353d;
   --lightPrimary: rgba(156, 204, 90, .25);
+  --pulseA: #2e353d;             /* loading placeholders */
+  --pulseB: #1b2026;
   color-scheme: dark;
 }
 
 :root[data-theme="dark"] body {
   background-color: #111418;
-}
-
-/* placeholders pulse between dark greys instead of whitesmoke */
-:root[data-theme="dark"] .loading {
-  animation-name: dark-loading;
-}
-
-:root[data-theme="dark"] iframe {
-  animation-name: dark-loading;
-}
-
-@keyframes dark-loading {
-  from { background-color: var(--lightGray); }
-  to { background-color: #1b2026; }
 }
 
 /* these use --black as a background in the default theme */
