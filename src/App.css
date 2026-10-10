@@ -14,6 +14,16 @@
   --hubBg: #2C5F2D;
 }
 
+/* Full-screen fixed layers (theme backdrops, the hub) use these to reach under
+   iOS Safari's status bar and toolbar: inset: 0 stops at the safe area at the
+   top and at the small viewport (toolbar shown) at the bottom. Elsewhere the
+   insets are 0 and 100lvh is the window, so this is the same as inset: 0. */
+:root {
+  --bleedTop: calc(-1 * env(safe-area-inset-top, 0px));
+  --bleedBottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+  --bleedHeight: calc(100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+}
+
 ::selection {
   background: var(--lightPrimary);
   /* WebKit/Blink Browsers */
@@ -1093,10 +1103,18 @@ html.hubOpen {
 
 .hub {
   position: fixed;
-  inset: 0;
+  top: var(--bleedTop);
+  right: 0;
+  bottom: var(--bleedBottom);
+  left: 0;
+  min-height: var(--bleedHeight);
+  box-sizing: border-box;
   z-index: 100;
   display: flex;
-  padding: 1.5rem;
+  /* the content stays clear of the notch, status bar and toolbar */
+  padding:
+    calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px))
+    calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
   overflow-y: auto;
   background-color: var(--hubBg);
   color: #fff;

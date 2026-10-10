@@ -34,7 +34,12 @@
 :root[data-theme="higurashi"] body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  /* reaches under iOS Safari's status bar and toolbar (see --bleed* in App.css) */
+  top: var(--bleedTop);
+  right: 0;
+  bottom: var(--bleedBottom);
+  left: 0;
+  min-height: var(--bleedHeight);
   z-index: -1;
   pointer-events: none;
   background: var(--hg-photo) center 30% / cover no-repeat;
@@ -49,7 +54,12 @@
 :root[data-theme="higurashi"] .App::before {
   content: '';
   position: fixed;
-  inset: 0;
+  /* reaches under iOS Safari's status bar and toolbar (see --bleed* in App.css) */
+  top: var(--bleedTop);
+  right: 0;
+  bottom: var(--bleedBottom);
+  left: 0;
+  min-height: var(--bleedHeight);
   z-index: -1;
   pointer-events: none;
   background: rgba(0, 0, 0, .58);
@@ -59,7 +69,12 @@
 :root[data-theme="higurashi"] body::after {
   content: '';
   position: fixed;
-  inset: 0;
+  /* reaches under iOS Safari's status bar and toolbar (see --bleed* in App.css) */
+  top: var(--bleedTop);
+  right: 0;
+  bottom: var(--bleedBottom);
+  left: 0;
+  min-height: var(--bleedHeight);
   pointer-events: none;
   z-index: 50;
   background:

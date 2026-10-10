@@ -135,12 +135,15 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
-    // a circle centred on the button that opened the hub; full size covers the screen
+    // a circle centred on the button that opened the hub; full size covers the
+    // hub. Measured in the hub's own box, which reaches past the screen's edges
+    // on iPhones (under the status bar and toolbar).
     const circle = (full: boolean) => {
+        const box = hub.current?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
         const b = opener.current?.getBoundingClientRect();
-        const x = b ? b.left + b.width / 2 : window.innerWidth / 2;
-        const y = b ? b.top + b.height / 2 : window.innerHeight / 2;
-        const r = full ? Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) : 0;
+        const x = (b ? b.left + b.width / 2 : window.innerWidth / 2) - box.left;
+        const y = (b ? b.top + b.height / 2 : window.innerHeight / 2) - box.top;
+        const r = full ? Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) : 0;
         return `circle(${r}px at ${x}px ${y}px)`;
     };
 
