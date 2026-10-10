@@ -27,9 +27,9 @@
    on a full-screen fixed layer, and it saves every visitor a live filter pass.
    The image is --hg-photo (Theme.tsx). */
 :root[data-theme="higurashi"] body {
-  /* the dimmed photo's top edge: at the very top of the page there's nothing
-     above it, and iOS Safari fills its status bar with this colour */
-  background: #5d544f;
+  /* beyond the very top and end of the page iOS Safari shows this colour
+     behind its bars (it can't show the photo there) */
+  background: #000;
   color: var(--hg-text);
 }
 
@@ -56,14 +56,9 @@
 @supports (-webkit-touch-callout: none) {
   /* iOS: the page copy behind the bars, and the fixed one in the same shape.
      The grain and vignette (body::after elsewhere) are painted into both, as
-     a fixed layer they'd stop at the bars and leave them brighter. A runway
-     above and below the content keeps photo behind the bars even at the very
-     top and bottom. The runways can't be scrolled into: the page stops at
-     the content's own top and bottom (useFlowBackdrop), without the bounce. */
-  :root[data-theme="higurashi"] {
-    --runway: 110px;
-    overscroll-behavior-y: none;
-  }
+     a fixed layer they'd stop at the bars and leave them brighter. (Beyond
+     the very top and end of the page Safari can only show a flat colour:
+     the body's.) */
   :root[data-theme="higurashi"] .themeBackdropFlow {
     display: block;
   }

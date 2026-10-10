@@ -52,7 +52,6 @@
 :root {
   --flowOver: 150px;
   --flowHeight: calc(100lvh + 400px);
-  --runway: 0px;              /* see pageTop in Theme.tsx */
 }
 
 .themeBackdropFlow {
@@ -61,7 +60,7 @@
   top: 0;
   left: 0;
   right: 0;
-  overflow: hidden;           /* never makes the page longer */
+  overflow: hidden;           /* clips the copy to the box useFlowBackdrop sizes */
   pointer-events: none;
 }
 

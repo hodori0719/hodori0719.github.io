@@ -114,13 +114,6 @@ function easeTimeAt(progress: number) {
     return bezier(.7, .3, lo);
 }
 
-// How far down the page starts (body padding, --runway). In iOS Safari a theme
-// with a photo leaves a strip of page above and below the content, so there's
-// always photo behind the status bar and toolbar (beyond the very top or end
-// of a page Safari can only show a flat colour). The runways can't be scrolled
-// into: the page stops at the content's own top and bottom (useFlowBackdrop).
-export const pageTop = () =>
-    parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--runway')) || 0;
 const scrollToY = (top: number) => window.scrollTo({ top, left: 0, behavior: 'instant' as ScrollBehavior });
 
 export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
@@ -268,14 +261,11 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         setSwitching(true);                       // the logo spins
         setFaded(true);                           // and the cards fade
         await sleep(reducedMotion() ? 0 : 280);
-        const runway = pageTop();
         applyTheme(id);                           // the hub recolours to the new theme
         setTheme(id);
         try { localStorage.setItem(STORAGE_KEY, id); } catch { /* still switches for this visit */ }
         clearEdgeTimers();
         for (const edge of EDGES) tintEdge(edge, true);   // and so do the browser's bars
-        // keep the page where it was if the new theme has a different runway
-        if (pageTop() !== runway) scrollToY(Math.max(0, window.scrollY + pageTop() - runway));
         await sleep(reducedMotion() ? 0 : 620);
         setSwitching(false);
         // iOS Safari samples a full-screen layer's colour for its edges when the
@@ -508,36 +498,20 @@ export function useFlowBackdrop() {
         const root = document.getElementById('root');
         const contentEnd = () => (root?.getBoundingClientRect().bottom ?? 0) + window.scrollY;
 
-        // with a runway, the page can't be scrolled into it: it's held at the
-        // content's own top and bottom
-        const scrolled = () => {
-            const runway = pageTop();
-            if (runway) {
-                const top = runway, bottom = Math.max(top, contentEnd() - window.innerHeight);
-                const y = window.scrollY;
-                if (y < top) scrollToY(top);
-                else if (y > bottom) scrollToY(bottom);
-            }
-            layer.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
-        };
-
+        const scrolled = () => { layer.style.transform = `translate3d(0, ${window.scrollY}px, 0)`; };
         const fit = () => {
-            box.style.height = `${Math.max(contentEnd() + pageTop(), window.innerHeight)}px`;
-            layer.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
+            box.style.height = `${Math.max(contentEnd(), window.innerHeight)}px`;
+            scrolled();
         };
         fit();
         window.addEventListener('scroll', scrolled, { passive: true });
         window.addEventListener('resize', fit);
         const resized = new ResizeObserver(fit);
         if (root) resized.observe(root);
-        // a theme switch can change the runway (the content moves, not resizes)
-        const themed = new MutationObserver(fit);
-        themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         return () => {
             window.removeEventListener('scroll', scrolled);
             window.removeEventListener('resize', fit);
             resized.disconnect();
-            themed.disconnect();
             box.remove();
         };
     }, []);
