@@ -8,8 +8,10 @@ body {
      (viewport-fit=cover, so full-screen backdrops reach them); keep the content
      itself clear of them. These are 0 everywhere else. */
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  /* plus a theme's runway above the content (pageTop in Theme.tsx; 0 unless set) */
+  /* plus a theme's runway above and below the content (pageTop in Theme.tsx;
+     0 unless set) */
   padding-top: calc(env(safe-area-inset-top, 0px) + var(--runway, 0px));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--runway, 0px));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;

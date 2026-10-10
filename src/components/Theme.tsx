@@ -115,9 +115,10 @@ function easeTimeAt(progress: number) {
 }
 
 // How far down the page starts (body padding, --runway). In iOS Safari a theme
-// with a photo leaves a strip of page above the content and starts scrolled
-// past it, so its status bar has the photo behind it from the first frame
-// (above the very top of a page Safari can only show a flat colour).
+// with a photo leaves a strip of page above and below the content, so there's
+// always photo behind the status bar and toolbar (beyond the very top or end
+// of a page Safari can only show a flat colour). The runways can't be scrolled
+// into: the page stops at the content's own top and bottom (useFlowBackdrop).
 export const pageTop = () =>
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--runway')) || 0;
 const scrollToY = (top: number) => window.scrollTo({ top, left: 0, behavior: 'instant' as ScrollBehavior });
@@ -244,6 +245,13 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         clearEdgeTimers();
         for (const edge of EDGES) tintEdge(edge, false);
         document.documentElement.classList.remove('hubOpen');
+        // iOS Safari re-reads its bar colours when something appears or the page
+        // scrolls, not when the hub's colour goes away: nudge the page 1px and back
+        requestAnimationFrame(() => {
+            const y = window.scrollY;
+            scrollToY(y > 0 ? y - 1 : y + 1);
+            requestAnimationFrame(() => scrollToY(y));
+        });
         setOpen(false);
         busy.current = false;
         // hand focus back to the logo only for keyboard users: after a click,
@@ -498,22 +506,38 @@ export function useFlowBackdrop() {
         box.appendChild(layer);
         document.body.insertBefore(box, document.body.firstChild);
         const root = document.getElementById('root');
+        const contentEnd = () => (root?.getBoundingClientRect().bottom ?? 0) + window.scrollY;
 
-        const follow = () => { layer.style.transform = `translate3d(0, ${window.scrollY}px, 0)`; };
+        // with a runway, the page can't be scrolled into it: it's held at the
+        // content's own top and bottom
+        const scrolled = () => {
+            const runway = pageTop();
+            if (runway) {
+                const top = runway, bottom = Math.max(top, contentEnd() - window.innerHeight);
+                const y = window.scrollY;
+                if (y < top) scrollToY(top);
+                else if (y > bottom) scrollToY(bottom);
+            }
+            layer.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
+        };
+
         const fit = () => {
-            const end = (root?.getBoundingClientRect().bottom ?? 0) + window.scrollY;
-            box.style.height = `${Math.max(end, window.innerHeight)}px`;
-            follow();
+            box.style.height = `${Math.max(contentEnd() + pageTop(), window.innerHeight)}px`;
+            layer.style.transform = `translate3d(0, ${window.scrollY}px, 0)`;
         };
         fit();
-        window.addEventListener('scroll', follow, { passive: true });
+        window.addEventListener('scroll', scrolled, { passive: true });
         window.addEventListener('resize', fit);
         const resized = new ResizeObserver(fit);
         if (root) resized.observe(root);
+        // a theme switch can change the runway (the content moves, not resizes)
+        const themed = new MutationObserver(fit);
+        themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         return () => {
-            window.removeEventListener('scroll', follow);
+            window.removeEventListener('scroll', scrolled);
             window.removeEventListener('resize', fit);
             resized.disconnect();
+            themed.disconnect();
             box.remove();
         };
     }, []);

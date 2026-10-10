@@ -57,9 +57,12 @@
   /* iOS: the page copy behind the bars, and the fixed one in the same shape.
      The grain and vignette (body::after elsewhere) are painted into both, as
      a fixed layer they'd stop at the bars and leave them brighter. A runway
-     above the content puts photo behind the status bar from the first frame. */
+     above and below the content keeps photo behind the bars even at the very
+     top and bottom. The runways can't be scrolled into: the page stops at
+     the content's own top and bottom (useFlowBackdrop), without the bounce. */
   :root[data-theme="higurashi"] {
-    --runway: 100px;
+    --runway: 110px;
+    overscroll-behavior-y: none;
   }
   :root[data-theme="higurashi"] .themeBackdropFlow {
     display: block;
