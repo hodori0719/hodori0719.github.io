@@ -857,9 +857,11 @@ form button:hover {
   }
 }
 
-/* instrumentation shorthand: each section explains itself on hover / focus */
-.instToken {
+/* instrumentation shorthand: each group (woodwinds, brass, ...) shows its whole
+   family on hover / keyboard focus / tap */
+.instGroup {
   position: relative;
+  white-space: nowrap;
   cursor: help;
   text-decoration: underline dotted var(--lightGray);
   text-underline-offset: 3px;
@@ -868,29 +870,29 @@ form button:hover {
   transition: color 0.2s, text-decoration-color 0.2s;
 }
 
-.instToken:hover, .instToken:focus-visible {
+.instGroup:hover, .instGroup:focus-visible {
   color: var(--secondary);
   text-decoration-color: var(--primary);
 }
 
-.instToken::after {
+.instGroup::after {
   content: attr(data-tip);
   position: absolute;
   left: 50%;
   bottom: calc(100% + 6px);
-  transform: translate(-50%, 4px);
+  transform: translate(calc(-50% + var(--tip-shift, 0px)), 4px);
   width: max-content;
-  max-width: min(16rem, 80vw);
-  padding: .375rem .625rem;
+  max-width: min(18rem, 85vw);
+  padding: .5rem .75rem;
   border-radius: .375rem;
   background: var(--black);
   color: white;
   font-family: ui-sans-serif, system-ui, Arial, sans-serif;
   font-style: normal;
   font-size: .75rem;
-  line-height: 1.1rem;
-  text-align: center;
-  white-space: normal;
+  line-height: 1.15rem;
+  text-align: left;
+  white-space: pre-line;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -898,26 +900,26 @@ form button:hover {
   z-index: 10;
 }
 
-.instToken:hover::after, .instToken:focus-visible::after {
+.instGroup:hover::after, .instGroup:focus-visible::after {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0);
+  transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
 }
 
 @media (hover: none) {
-  .instToken:focus {
+  .instGroup:focus {
     color: var(--secondary);
     text-decoration-color: var(--primary);
   }
-  .instToken:focus::after {
+  .instGroup:focus::after {
     opacity: 1;
     visibility: visible;
-    transform: translate(-50%, 0);
+    transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
   }
 }
 
 /* only one bubble at a time: the one under the pointer wins */
-.instCode:hover .instToken:not(:hover)::after {
+.instCode:hover .instGroup:not(:hover)::after {
   opacity: 0;
   visibility: hidden;
   transition: none;

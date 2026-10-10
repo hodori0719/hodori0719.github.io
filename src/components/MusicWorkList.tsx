@@ -15,23 +15,43 @@ const sorts: SortOption<MusicWork>[] = [
     { key: 'length', label: 'Longest', compare: (a, b) => minutes(b.duration) - minutes(a.duration) },
 ];
 
-// The compiled shorthand; each section shows its instruments on hover or focus.
+// Bubbles are centred over their group; near a screen edge (phones) shift them
+// back on screen, keeping an 8px margin.
+const keepTipOnScreen = (e: React.SyntheticEvent<HTMLElement>) => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const width = parseFloat(getComputedStyle(el, '::after').width) || 0;
+    const left = r.left + r.width / 2 - width / 2;
+    const margin = 8, room = document.documentElement.clientWidth;
+    const shift = left < margin ? margin - left
+        : left + width > room - margin ? room - margin - (left + width) : 0;
+    el.style.setProperty('--tip-shift', `${shift}px`);
+};
+
+// The compiled shorthand. Each group (woodwinds, brass, ...) is one hover/focus
+// target whose bubble lists the whole family, one section per line; the family
+// name is only in the label read by screen readers.
 const InstrumentationCode = ({ work }: { work: MusicWork }) => (
     <span className='instCode'>
-        {compile(work.layout, work.instruments).map((g, gi) => (
-            <React.Fragment key={gi}>
-                {gi > 0 && ' / '}
-                {g.prefix && g.prefix + ' '}
-                {g.tokens.map((t, ti) => (
-                    <React.Fragment key={ti}>
-                        {ti > 0 && g.separator}
-                        {t.tip
-                            ? <span className='instToken' tabIndex={0} data-tip={t.tip} aria-label={`${t.text}: ${t.tip}`}>{t.text}</span>
-                            : t.text}
-                    </React.Fragment>
-                ))}
-            </React.Fragment>
-        ))}
+        {compile(work.layout, work.instruments).map((g, gi) => {
+            const lines = g.tokens.filter(t => t.tip).map(t => t.tip);
+            const code = (g.prefix ? g.prefix + ' ' : '') + g.tokens.map(t => t.text).join(g.separator);
+            return (
+                <React.Fragment key={gi}>
+                    {gi > 0 && ' / '}
+                    <span
+                        className='instGroup'
+                        tabIndex={0}
+                        data-tip={lines.join('\n')}
+                        aria-label={`${g.label}: ${lines.join(', ')}`}
+                        onMouseEnter={keepTipOnScreen}
+                        onFocus={keepTipOnScreen}
+                    >
+                        {code}
+                    </span>
+                </React.Fragment>
+            );
+        })}
     </span>
 );
 

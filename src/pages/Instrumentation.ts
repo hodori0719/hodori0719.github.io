@@ -49,9 +49,9 @@ export type Instruments = Partial<Record<InstrumentId, InstrumentSpec>>;
 type Family = { main: InstrumentId, aux?: InstrumentId[] };
 type Group =
     // dotted section counts, e.g. "2+1.2.2+1+1.2+1" or "sax 0.2.1.0"
-    | { kind: 'sections', prefix?: string, families: Family[] }
+    | { kind: 'sections', label: string, prefix?: string, families: Family[] }
     // abbreviated list, e.g. "t.5p" or "pf.hp.gtr"
-    | { kind: 'list', instruments: InstrumentId[] };
+    | { kind: 'list', label: string, instruments: InstrumentId[] };
 
 const f = (main: InstrumentId, ...aux: InstrumentId[]): Family => ({ main, aux });
 
@@ -68,46 +68,46 @@ const BRASS = [
     f('trombone', 'alto trombone'),
     f('tuba', 'euphonium', 'cimbasso'),
 ];
-const PERCUSSION: Group = { kind: 'list', instruments: ['timpani', 'percussion'] };
-const KEYS: Group = { kind: 'list', instruments: ['celesta', 'piano', 'keyboard', 'harp', 'guitar', 'electric bass'] };
+const PERCUSSION: Group = { kind: 'list', label: 'Percussion', instruments: ['timpani', 'percussion'] };
+const KEYS: Group = { kind: 'list', label: 'Keyboards & plucked', instruments: ['celesta', 'piano', 'keyboard', 'harp', 'guitar', 'electric bass'] };
 
 export const LAYOUTS = {
     orchestra: [
-        { kind: 'sections', families: WOODWINDS },
-        { kind: 'sections', prefix: 'sax', families: SAXES },
-        { kind: 'sections', families: BRASS },
+        { kind: 'sections', label: 'Woodwinds', families: WOODWINDS },
+        { kind: 'sections', label: 'Saxophones', prefix: 'sax', families: SAXES },
+        { kind: 'sections', label: 'Brass', families: BRASS },
         PERCUSSION,
         KEYS,
-        { kind: 'list', instruments: ['strings'] },
+        { kind: 'list', label: 'Strings', instruments: ['strings'] },
     ],
     // band: flutes/oboes/bassoons, then clarinets and saxes as their own groups,
     // brass with euphonium as its own section
     band: [
-        { kind: 'sections', families: [f('flute', 'piccolo', 'alto flute'), f('oboe', 'cor anglais'), f('bassoon', 'contrabassoon')] },
-        { kind: 'sections', prefix: 'cl', families: [f('e-flat clarinet'), f('clarinet'), f('alto clarinet'), f('bass clarinet'), f('contrabass clarinet')] },
-        { kind: 'sections', prefix: 'sax', families: SAXES },
-        { kind: 'sections', families: [f('horn'), f('trumpet', 'cornet', 'flugelhorn'), f('trombone'), f('euphonium'), f('tuba')] },
+        { kind: 'sections', label: 'Woodwinds', families: [f('flute', 'piccolo', 'alto flute'), f('oboe', 'cor anglais'), f('bassoon', 'contrabassoon')] },
+        { kind: 'sections', label: 'Clarinets', prefix: 'cl', families: [f('e-flat clarinet'), f('clarinet'), f('alto clarinet'), f('bass clarinet'), f('contrabass clarinet')] },
+        { kind: 'sections', label: 'Saxophones', prefix: 'sax', families: SAXES },
+        { kind: 'sections', label: 'Brass', families: [f('horn'), f('trumpet', 'cornet', 'flugelhorn'), f('trombone'), f('euphonium'), f('tuba')] },
         PERCUSSION,
-        { kind: 'list', instruments: ['celesta', 'piano', 'harp', 'double bass'] },
+        { kind: 'list', label: 'Keyboards & strings', instruments: ['celesta', 'piano', 'harp', 'double bass'] },
     ],
     mixed: [
-        { kind: 'sections', families: WOODWINDS },
-        { kind: 'sections', prefix: 'sax', families: SAXES },
-        { kind: 'sections', families: BRASS },
+        { kind: 'sections', label: 'Woodwinds', families: WOODWINDS },
+        { kind: 'sections', label: 'Saxophones', prefix: 'sax', families: SAXES },
+        { kind: 'sections', label: 'Brass', families: BRASS },
         PERCUSSION,
         KEYS,
-        { kind: 'sections', prefix: 'satb', families: [f('soprano voice'), f('alto voice'), f('tenor voice'), f('bass voice')] },
-        { kind: 'sections', prefix: 'str', families: [f('violin'), f('viola'), f('cello'), f('double bass')] },
+        { kind: 'sections', label: 'Voices', prefix: 'satb', families: [f('soprano voice'), f('alto voice'), f('tenor voice'), f('bass voice')] },
+        { kind: 'sections', label: 'Strings', prefix: 'str', families: [f('violin'), f('viola'), f('cello'), f('double bass')] },
     ],
     chamber: [
-        { kind: 'list', instruments: ['violin', 'viola', 'cello', 'double bass', 'guitar', 'harp', 'piano'] },
+        { kind: 'list', label: 'Instruments', instruments: ['violin', 'viola', 'cello', 'double bass', 'guitar', 'harp', 'piano'] },
     ],
 } satisfies Record<string, Group[]>;
 
 export type Layout = keyof typeof LAYOUTS;
 
 export type Token = { text: string, tip?: string };
-export type CompiledGroup = { prefix?: string, tokens: Token[], separator: string };
+export type CompiledGroup = { label: string, prefix?: string, tokens: Token[], separator: string };
 
 const info = (id: InstrumentId): InstrumentInfo => ({ name: id, ...INSTRUMENTS[id] });
 const named = (id: InstrumentId, n: number) => {
@@ -170,12 +170,12 @@ export function compile(layout: Layout, instruments: Instruments): CompiledGroup
         if (group.kind === 'sections') {
             const tokens = group.families.map(fam => compileSection(fam, instruments, used));
             // a group of all zeros is left out (no saxes, no voices, ...)
-            if (tokens.some(t => t.text !== '0')) out.push({ prefix: group.prefix, tokens, separator: '.' });
+            if (tokens.some(t => t.text !== '0')) out.push({ label: group.label, prefix: group.prefix, tokens, separator: '.' });
         } else {
             const tokens = group.instruments
                 .map(id => compileListItem(id, instruments, used))
                 .filter((t): t is Token => t !== null);
-            if (tokens.length) out.push({ tokens, separator: '.' });
+            if (tokens.length) out.push({ label: group.label, tokens, separator: '.' });
         }
     }
     const unused = (Object.keys(instruments) as InstrumentId[]).filter(id => !used.has(id) && players(instruments[id]));
