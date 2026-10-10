@@ -35,15 +35,15 @@ const ContentRenderer = () => {
             <Routes>
                 <Route path="/" element={<Page markdown={Home}/>} />
                 <Route path="/about" element={<Navigate to="/"/>} />
-                <Route path="/projects" element={<Page pagetitles={ProjTitles} markdown={Projects}/>}/>
+                <Route path="/projects" element={<Page title="Projects" pagetitles={ProjTitles} markdown={Projects}/>}/>
                 {process.env.NODE_ENV === 'production'
                     ? <Route path="/blog/*" element={<Navigate to="/" replace/>}/>
-                    : <Route path="/blog" element={<Page pagetitles={BlogTitles} markdown={Writing}/>}/>}
+                    : <Route path="/blog" element={<Page title="Blog" pagetitles={BlogTitles} markdown={Writing}/>}/>}
                 {BlogRoutes}
-                <Route path="/music" element={<Page markdown={Music}/>}/>
+                <Route path="/music" element={<Page title="Music" markdown={Music}/>}/>
                 {process.env.NODE_ENV === 'production'
                     ? <Route path="/gallery" element={<Navigate to="/" replace/>}/>
-                    : <Route path="/gallery" element={<Page markdown={Gallery}/>}/>}
+                    : <Route path="/gallery" element={<Page title="Gallery" markdown={Gallery}/>}/>}
                 <Route path="/contact" element={<Contact/>}/>
             </Routes>
         </div>

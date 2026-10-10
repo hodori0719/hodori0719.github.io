@@ -1,8 +1,10 @@
 import React from 'react';
 import ObfuscatedEmail from '../components/ObfuscatedEmail';
 import ExternalLink from '../components/ExternalLink';
+import usePageTitle from '../components/usePageTitle';
 
 export default function Contact() {
+  usePageTitle('Contact');
   const [result, setResult] = React.useState("");
 
   const onSubmit = async (event:any) => {

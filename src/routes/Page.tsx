@@ -12,6 +12,7 @@ import { BlogTitle } from '../pages/BlogIndex';
 import EntryList, { SortOption } from '../components/EntryList';
 import MusicWorkList from '../components/MusicWorkList';
 import ExternalLink, { isExternal } from '../components/ExternalLink';
+import usePageTitle from '../components/usePageTitle';
 
 const time = (t: BlogTitle) => Date.parse(t.date) || 0;
 
@@ -25,7 +26,11 @@ const titleSorts: SortOption<BlogTitle>[] = [
 // custom elements usable from the markdown pages
 const embeds = { 'music-list': MusicWorkList } as any;
 
-const Page = ({ pagetitles, markdown } : { pagetitles?: BlogTitle[], markdown: string }) => {
+// `title` names the tab for section pages ("Music"); a post or work page passes
+// just its own entry, which is used instead. No title at all means the home page.
+const Page = ({ pagetitles, markdown, title } : { pagetitles?: BlogTitle[], markdown: string, title?: string }) => {
+    usePageTitle(title ?? (pagetitles?.length === 1 ? pagetitles[0].title : undefined));
+
     const [markdownText, setMarkdownText] = React.useState('');
     const [loading, setLoading] = React.useState(true)
 
