@@ -113,6 +113,23 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [answer, setAnswer] = React.useState('');
     const [answerState, setAnswerState] = React.useState<'idle' | 'checking' | 'wrong' | 'right'>('idle');
 
+    // iOS Safari colours the strips above and below the page from the page's
+    // background (and <meta name="theme-color">), which know nothing of the hub.
+    // While it covers the screen, paint both with the hub's colour (--hubBg);
+    // `false` hands them back to the current theme.
+    const tintEdges = (on: boolean) => {
+        const root = document.documentElement;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (on) {
+            const color = getComputedStyle(root).getPropertyValue('--hubBg').trim();
+            root.style.backgroundColor = color;
+            meta?.setAttribute('content', color);
+        } else {
+            root.style.removeProperty('background-color');
+            meta?.setAttribute('content', config((root.dataset.theme as Theme | undefined) ?? 'default').themeColor);
+        }
+    };
+
     // a circle centred on the button that opened the hub; full size covers the screen
     const circle = (full: boolean) => {
         const b = opener.current?.getBoundingClientRect();
@@ -139,7 +156,9 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         const el = hub.current;
         if (!open || !el) return;
         document.documentElement.classList.add('hubOpen');
-        el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration: reducedMotion() ? 0 : 520, easing: EASE });
+        el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration: reducedMotion() ? 0 : 520, easing: EASE })
+            // once the hub reaches the edges (unless it's already closing)
+            .finished.then(() => { if (hub.current && !busy.current) tintEdges(true); }, () => {});
         const field = el.querySelector<HTMLInputElement>('.hubUnlock input');
         if (focusOn.current === 'unlock' && field) field.focus({ preventScroll: true });
         else if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]')?.focus();
@@ -150,6 +169,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         const el = hub.current;
         if (!el) return;
         busy.current = true;
+        tintEdges(false);                         // the page is about to show at the edges
         await el.animate([{ clipPath: circle(true) }, { clipPath: circle(false) }], { duration: reducedMotion() ? 0 : 460, easing: EASE, fill: 'forwards' }).finished;
         document.documentElement.classList.remove('hubOpen');
         setOpen(false);
@@ -170,6 +190,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         applyTheme(id);                           // the hub recolours to the new theme
         setTheme(id);
         try { localStorage.setItem(STORAGE_KEY, id); } catch { /* still switches for this visit */ }
+        tintEdges(true);                          // and so do the browser's edges
         await sleep(reducedMotion() ? 0 : 620);
         setSwitching(false);
         busy.current = false;

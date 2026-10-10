@@ -32,6 +32,7 @@
   --lightPrimary: rgba(255, 229, 138, .6);
   --pulseA: var(--tt-pink-soft);     /* loading placeholders */
   --pulseB: #fff;
+  --hubBg: #f2a0bc;                  /* strawberry */
   --tt-logo: 'Montserrat', 'Arial Black', sans-serif;
   --tt-hand: 'Coming Soon', 'Comic Sans MS', 'Chalkboard SE', cursive;
   --tt-round: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Arial Rounded MT Bold', sans-serif;
@@ -479,7 +480,6 @@
 
 /* hub: the polka dots flipped, white on strawberry pink (the cassette shell) */
 :root[data-theme="teatime"] .hub {
-  background-color: var(--tt-strawberry);
   background-image:
     radial-gradient(circle, rgba(255, 255, 255, .4) 0 9px, transparent 9.5px),
     radial-gradient(circle, rgba(255, 255, 255, .4) 0 9px, transparent 9.5px);

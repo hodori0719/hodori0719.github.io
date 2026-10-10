@@ -9,6 +9,9 @@
   /* the two colours the loading placeholders pulse between (themes set their own) */
   --pulseA: var(--lightGray);
   --pulseB: whitesmoke;
+  /* the theme hub's backdrop; also used to tint the browser's edges while it's
+     open (Theme.tsx), so themes set it here rather than on .hub */
+  --hubBg: #2C5F2D;
 }
 
 ::selection {
@@ -1095,7 +1098,7 @@ html.hubOpen {
   display: flex;
   padding: 1.5rem;
   overflow-y: auto;
-  background: #2C5F2D;
+  background-color: var(--hubBg);
   color: #fff;
   font-family: ui-sans-serif, system-ui, Arial, sans-serif;
   transition: background-color .45s, color .45s;

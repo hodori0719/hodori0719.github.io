@@ -11,6 +11,7 @@
   --lightPrimary: rgba(156, 204, 90, .25);
   --pulseA: #2e353d;             /* loading placeholders */
   --pulseB: #1b2026;
+  --hubBg: #1a2a1b;
   color-scheme: dark;
 }
 
@@ -51,10 +52,6 @@
 }
 
 /* the hub's cards */
-:root[data-theme="dark"] .hub {
-  background: #1a2a1b;
-}
-
 :root[data-theme="dark"] .hubTheme {
   border-color: #2e353d;
   background: #1b2026;

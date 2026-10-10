@@ -10,6 +10,7 @@
   --lightPrimary: rgba(255, 90, 40, .38);
   --pulseA: rgba(255, 236, 214, .16);   /* loading placeholders: a faint glow on the dim */
   --pulseB: rgba(255, 236, 214, .04);
+  --hubBg: #0a0508;
   --hg-ink: #08040a;
   --hg-text: #f4ede0;
   --hg-muted: #d6c6b0;
@@ -307,7 +308,6 @@
 
 /* theme hub: night over the village, cards as dialogue boxes */
 :root[data-theme="higurashi"] .hub {
-  background: #0a0508;
   color: var(--hg-text);
   font-family: var(--hg-gothic);
 }
