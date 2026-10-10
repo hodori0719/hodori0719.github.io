@@ -1172,7 +1172,7 @@ html.hubOpen {
   transition: opacity .25s;
 }
 
-.hubSwitching .hubThemes, .hubSwitching .hubClose, .hubSwitching .hubGroupName, .hubSwitching .hubUnlock {
+.hubFaded .hubThemes, .hubFaded .hubClose, .hubFaded .hubGroupName, .hubFaded .hubUnlock {
   opacity: 0;
 }
 

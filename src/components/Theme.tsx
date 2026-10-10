@@ -103,7 +103,12 @@ const EASE = 'cubic-bezier(.7, 0, .3, 1)';
 export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [open, setOpen] = React.useState(false);
     const [theme, setTheme] = React.useState<Theme>(savedTheme);
-    const [switching, setSwitching] = React.useState(false);
+    const [switching, setSwitching] = React.useState(false);   // the logo spins
+    const [faded, setFaded] = React.useState(false);           // the cards are faded out
+    const [hubKey, setHubKey] = React.useState(0);
+    // a theme's spinning logo (3.6s a turn) is phased to the page clock, fixed
+    // once per copy of the hub, so a fresh copy carries on at the same angle
+    const spinDelay = React.useMemo(() => -(performance.now() % 3600), [hubKey, open]); // eslint-disable-line react-hooks/exhaustive-deps
     const busy = React.useRef(false);
     const hub = React.useRef<HTMLDivElement>(null);
     const opener = React.useRef<HTMLElement | null>(null);
@@ -185,7 +190,8 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         if (busy.current) return;
         if (id === theme) return hide();
         busy.current = true;
-        setSwitching(true);                       // the cards fade, the logo spins
+        setSwitching(true);                       // the logo spins
+        setFaded(true);                           // and the cards fade
         await sleep(reducedMotion() ? 0 : 280);
         applyTheme(id);                           // the hub recolours to the new theme
         setTheme(id);
@@ -193,6 +199,13 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         tintEdges(true);                          // and so do the browser's edges
         await sleep(reducedMotion() ? 0 : 620);
         setSwitching(false);
+        // iOS Safari samples a full-screen layer's colour for its edges when the
+        // layer appears, but not when its colour later changes. So swap in an
+        // identical fresh copy of the hub, now in the new colour, before closing
+        // (cards still faded, so they fade back in as before).
+        setHubKey(k => k + 1);
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        setFaded(false);
         busy.current = false;
         await hide();
     };
@@ -225,7 +238,8 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
             {children}
             {open && createPortal(
                 <div
-                    className={'hub' + (switching ? ' hubSwitching' : '')}
+                    key={hubKey}
+                    className={'hub' + (switching ? ' hubSwitching' : '') + (faded ? ' hubFaded' : '')}
                     ref={hub}
                     role='dialog'
                     aria-modal='true'
@@ -235,7 +249,9 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
                     onClick={e => { if (e.target === e.currentTarget && !busy.current) hide(); }}
                 >
                     <div className='hubInner'>
-                        <span className='hubLogoWrap'><img className='hubLogo' src={logo} alt='' /></span>
+                        <span className='hubLogoWrap'>
+                            <img className='hubLogo' src={logo} alt='' style={{ animationDelay: `${spinDelay}ms` }} />
+                        </span>
                         {MODES.map(mode => (
                             <section className='hubGroup' key={mode} aria-label={`${mode} themes`}>
                                 <h2 className='hubGroupName'>{mode}</h2>
