@@ -106,6 +106,11 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [switching, setSwitching] = React.useState(false);   // the logo spins
     const [faded, setFaded] = React.useState(false);           // the cards are faded out
     const [hubKey, setHubKey] = React.useState(0);
+    // the edge strips (.themeEdge): the theme's own, or the hub's colour while
+    // it's open. iOS Safari reads their colour for its bars only when they
+    // appear, so each change swaps in fresh ones (a new key).
+    const [edgeColor, setEdgeColor] = React.useState<string | null>(null);
+    const [edgeKey, setEdgeKey] = React.useState(0);
     // a theme's spinning logo (3.6s a turn) is phased to the page clock, fixed
     // once per copy of the hub, so a fresh copy carries on at the same angle
     const spinDelay = React.useMemo(() => -(performance.now() % 3600), [hubKey, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -125,12 +130,16 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const tintEdges = (on: boolean) => {
         const root = document.documentElement;
         const meta = document.querySelector('meta[name="theme-color"]');
+        setEdgeColor(on ? getComputedStyle(root).getPropertyValue('--hubBg').trim() : null);
+        setEdgeKey(k => k + 1);
         if (on) {
             const color = getComputedStyle(root).getPropertyValue('--hubBg').trim();
             root.style.backgroundColor = color;
+            document.body.style.backgroundColor = color;   // what Safari reads at the very top
             meta?.setAttribute('content', color);
         } else {
             root.style.removeProperty('background-color');
+            document.body.style.removeProperty('background-color');
             meta?.setAttribute('content', config((root.dataset.theme as Theme | undefined) ?? 'default').themeColor);
         }
     };
@@ -238,6 +247,14 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
 
     return (
         <HubContext.Provider value={show}>
+            {(['Top', 'Bottom'] as const).map(edge => (
+                <div
+                    key={edge + edgeKey}
+                    className={`themeEdge themeEdge${edge}`}
+                    aria-hidden='true'
+                    style={edgeColor ? { display: 'block', backgroundColor: edgeColor, zIndex: 101 } : undefined}
+                />
+            ))}
             {children}
             {open && createPortal(
                 <div

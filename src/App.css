@@ -14,11 +14,17 @@
   --hubBg: #2C5F2D;
 }
 
-/* Full-screen fixed layers (theme backdrops, the hub) use these to reach under
-   iOS Safari's status bar and toolbar: inset: 0 stops at the safe area at the
-   top and at the small viewport (toolbar shown) at the bottom. Elsewhere the
-   insets are 0 and 100lvh is the window, so this is the same as inset: 0. */
+/* Full-screen fixed layers (theme backdrops, the hub) use these to reach the
+   screen edges in home-screen web apps on iPhones (with viewport-fit=cover).
+   Elsewhere the insets are 0 and 100lvh is the window, so this is inset: 0.
+   (In iOS Safari itself a fixed layer is cut off at the status bar and the
+   toolbar whatever its size; the bars are filled with a colour Safari reads
+   from fixed elements at the edges instead: see .themeEdge below.) */
 :root {
+  /* how far edge-colour elements (.themeEdge, the hub) reach past the screen's
+     top and bottom: iOS Safari reads a fixed element's colour for its bars only
+     if it extends past that edge */
+  --edgeOver: 100px;
   --bleedTop: calc(-1 * env(safe-area-inset-top, 0px));
   --bleedBottom: calc(-1 * env(safe-area-inset-bottom, 0px));
   --bleedHeight: calc(100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
@@ -37,6 +43,33 @@
   left: 0;
   min-height: var(--bleedHeight);
   pointer-events: none;
+}
+
+/* Thin strips along the top and bottom edges, for themes whose backdrop is a
+   picture. iOS Safari can't show a picture behind its status bar and toolbar:
+   it fills them with the background colour of a fixed element at that edge
+   (or the page's). So a theme switches these on and colours them like the
+   picture's edges (--edgeTop, --edgeBottom); on the page they sit right on
+   those edges, under the content, and don't show. */
+.themeEdge {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 4px;
+  pointer-events: none;
+}
+
+.themeEdgeTop {
+  top: calc(-1 * var(--edgeOver));
+  height: calc(var(--edgeOver) + 4px);
+  background-color: var(--edgeTop, transparent);
+}
+
+.themeEdgeBottom {
+  bottom: calc(-1 * var(--edgeOver));
+  height: calc(var(--edgeOver) + 4px);
+  background-color: var(--edgeBottom, transparent);
 }
 
 ::selection {
@@ -1118,20 +1151,20 @@ html.hubOpen {
 
 .hub {
   position: fixed;
-  /* not quite opaque (see the background below): iOS Safari cuts an opaque
-     fixed layer off at its status bar and toolbar */
-  top: var(--bleedTop);
+  /* past the top and bottom edges (padded back below), so iOS Safari fills
+     its status bar and toolbar with the hub's colour */
+  top: calc(var(--bleedTop) - var(--edgeOver));
   right: 0;
-  bottom: var(--bleedBottom);
+  bottom: calc(var(--bleedBottom) - var(--edgeOver));
   left: 0;
-  min-height: var(--bleedHeight);
+  min-height: calc(var(--bleedHeight) + 2 * var(--edgeOver));
   box-sizing: border-box;
   z-index: 100;
   display: flex;
   /* the content stays clear of the notch, status bar and toolbar */
   padding:
-    calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px))
-    calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+    calc(1.5rem + env(safe-area-inset-top, 0px) + var(--edgeOver)) calc(1.5rem + env(safe-area-inset-right, 0px))
+    calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--edgeOver)) calc(1.5rem + env(safe-area-inset-left, 0px));
   overflow-y: auto;
   background-color: var(--hubBg);
   background-color: color-mix(in srgb, var(--hubBg) 99%, transparent);

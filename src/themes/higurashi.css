@@ -27,7 +27,7 @@
    on a full-screen fixed layer, and it saves every visitor a live filter pass.
    The image is --hg-photo (Theme.tsx). */
 :root[data-theme="higurashi"] body {
-  background: #12060c;
+  background: #5d544f;
   color: var(--hg-text);
 }
 
@@ -49,6 +49,16 @@
     var(--hg-photo) center 30% / cover no-repeat,
     rgba(18, 6, 12, .9);
   opacity: .99;
+}
+
+/* iOS Safari's status bar and toolbar take these colours, measured from the
+   dimmed photo's top and bottom edges on a phone, so the bars look like the
+   picture carries on behind them */
+:root[data-theme="higurashi"] .themeEdge {
+  display: block;
+  z-index: 60;
+  --edgeTop: #5d544f;
+  --edgeBottom: #3a2b18;
 }
 
 /* cheap CRT-ish grain over everything */
