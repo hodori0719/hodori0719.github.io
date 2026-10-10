@@ -78,26 +78,26 @@
       var(--hg-photo) center 30% / cover no-repeat,
       #12060c;
   }
-  :root[data-theme="higurashi"] body::after {
-    content: none;
-  }
 }
 
-/* cheap CRT-ish grain over everything */
-:root[data-theme="higurashi"] body::after {
-  content: '';
-  position: fixed;
-  /* reaches under iOS Safari's status bar and toolbar (see --bleed* in App.css) */
-  top: var(--bleedTop);
-  right: 0;
-  bottom: var(--bleedBottom);
-  left: 0;
-  min-height: var(--bleedHeight);
-  pointer-events: none;
-  z-index: 50;
-  background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .45) 100%);
+/* cheap CRT-ish grain over everything. Not on iPhones: there it's painted
+   into the backdrop instead (above), since iOS Safari cuts a screen-pinned
+   layer off at its bars */
+@supports not (-webkit-touch-callout: none) {
+  :root[data-theme="higurashi"] body::after {
+    content: '';
+    position: fixed;
+    top: var(--bleedTop);
+    right: 0;
+    bottom: var(--bleedBottom);
+    left: 0;
+    min-height: var(--bleedHeight);
+    pointer-events: none;
+    z-index: 50;
+    background:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .45) 100%);
+  }
 }
 
 :root[data-theme="higurashi"] .App {
