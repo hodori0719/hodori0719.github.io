@@ -173,14 +173,26 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         const el = hub.current;
         if (!open || !el) return;
         document.documentElement.classList.add('hubOpen');
-        el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration: reducedMotion() ? 0 : 520, easing: EASE })
-            // once the hub reaches the edges (unless it's already closing)
-            .finished.then(() => { if (hub.current && !busy.current) tintEdges(true); }, () => {});
+        const duration = reducedMotion() ? 0 : 520;
+        el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration, easing: EASE });
+        // the bars follow once the circle has covered most of the screen
+        // (unless the hub is already closing)
+        const tint = setTimeout(() => { if (hub.current && !busy.current) tintEdges(true); }, duration * .6);
         const field = el.querySelector<HTMLInputElement>('.hubUnlock input');
         if (focusOn.current === 'unlock' && field) field.focus({ preventScroll: true });
         else if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]')?.focus();
         else el.focus({ preventScroll: true });
+        return () => clearTimeout(tint);
     }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // the hub's colours never outlive it (e.g. if it's unmounted while open)
+    React.useEffect(() => {
+        if (!open) return;
+        return () => {
+            document.documentElement.style.removeProperty('background-color');
+            document.body.style.removeProperty('background-color');
+        };
+    }, [open]);
 
     const hide = async () => {
         const el = hub.current;
@@ -423,4 +435,39 @@ export function useStickerTilt() {
         observer.observe(content, { childList: true, subtree: true });
         return () => observer.disconnect();
     }, [pathname]);
+}
+
+// Keeps the page copy of a theme's backdrop (.themeBackdropFlow, see App.css) in
+// view: it's ordinary page content, so it moves with scrolling, and this puts it
+// back under the screen on every scroll. It sits first in <body>, under
+// everything; its box is as long as the page and clips the copy, so it never
+// makes the page longer. Themes that don't show it cost one cheap transform.
+export function useFlowBackdrop() {
+    React.useEffect(() => {
+        const box = document.createElement('div');
+        box.className = 'themeBackdropFlow';
+        box.setAttribute('aria-hidden', 'true');
+        const layer = document.createElement('div');
+        box.appendChild(layer);
+        document.body.insertBefore(box, document.body.firstChild);
+        const root = document.getElementById('root');
+
+        const follow = () => { layer.style.transform = `translate3d(0, ${window.scrollY}px, 0)`; };
+        const fit = () => {
+            const end = (root?.getBoundingClientRect().bottom ?? 0) + window.scrollY;
+            box.style.height = `${Math.max(end, window.innerHeight)}px`;
+            follow();
+        };
+        fit();
+        window.addEventListener('scroll', follow, { passive: true });
+        window.addEventListener('resize', fit);
+        const resized = new ResizeObserver(fit);
+        if (root) resized.observe(root);
+        return () => {
+            window.removeEventListener('scroll', follow);
+            window.removeEventListener('resize', fit);
+            resized.disconnect();
+            box.remove();
+        };
+    }, []);
 }

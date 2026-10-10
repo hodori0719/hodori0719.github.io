@@ -7,7 +7,7 @@ import './themes/dark.css';
 import Navbar from './components/Navbar';
 import ContentRenderer from './components/ContentRenderer';
 import { Link } from 'react-router-dom';
-import { ThemeHub, HubButton, ThemeFilters, usePageEndMarker, useStickerTilt } from './components/Theme';
+import { ThemeHub, HubButton, ThemeFilters, usePageEndMarker, useStickerTilt, useFlowBackdrop } from './components/Theme';
 import { PrivateProvider } from './components/Private';
 
 // The song under the logo, for themes that show a "now playing" (hidden otherwise)
@@ -18,6 +18,7 @@ const TitleText = () => <span className="titleText">June <span className="titleY
 function App() {
     usePageEndMarker();
     useStickerTilt();
+    useFlowBackdrop();
     return (
         <div className="App">
           <ThemeFilters/>

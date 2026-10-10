@@ -17,23 +17,20 @@
 /* Full-screen fixed layers (theme backdrops, the hub) use these to reach the
    screen edges in home-screen web apps on iPhones (with viewport-fit=cover).
    Elsewhere the insets are 0 and 100lvh is the window, so this is inset: 0.
-   (In iOS Safari itself a fixed layer is cut off at the status bar and the
-   toolbar whatever its size; the bars are filled with a colour Safari reads
-   from fixed elements at the edges instead: see .themeEdge below.) */
+   In iOS Safari itself, fixed (and sticky) layers are cut off at the status
+   bar and the toolbar whatever their size; only ordinary page content shows
+   behind them. See .themeBackdropFlow and .themeEdge. */
 :root {
-  /* how far edge-colour elements (.themeEdge, the hub) reach past the screen's
-     top and bottom: iOS Safari reads a fixed element's colour for its bars only
-     if it extends past that edge */
+  /* how far the edge strips (.themeEdge) reach past the screen's top and
+     bottom: iOS Safari reads a fixed element's colour for its bars only if it
+     extends past that edge */
   --edgeOver: 100px;
   --bleedTop: calc(-1 * env(safe-area-inset-top, 0px));
   --bleedBottom: calc(-1 * env(safe-area-inset-bottom, 0px));
   --bleedHeight: calc(100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
-/* A full-screen backdrop that themes can switch on and paint (a photo, say).
-   iOS Safari only shows a fixed layer through its bars if it's a real element
-   (not ::before/::after) that isn't fully opaque, so themes should keep some
-   transparency in it. */
+/* A full-screen backdrop that themes can switch on and paint (a photo, say). */
 .themeBackdrop {
   display: none;
   position: fixed;
@@ -45,12 +42,41 @@
   pointer-events: none;
 }
 
-/* Thin strips along the top and bottom edges, for themes whose backdrop is a
-   picture. iOS Safari can't show a picture behind its status bar and toolbar:
-   it fills them with the background colour of a fixed element at that edge
-   (or the page's). So a theme switches these on and colours them like the
-   picture's edges (--edgeTop, --edgeBottom); on the page they sit right on
-   those edges, under the content, and don't show. */
+/* In iOS Safari a theme's backdrop also needs a copy that is ordinary page
+   content, kept in view by script (useFlowBackdrop): only that can show
+   behind the status bar and toolbar. Both copies then share one geometry,
+   reaching --flowOver past the top of the screen, so they line up exactly; the
+   fixed one covers the screen itself (no scroll lag there), the copy shows
+   behind the bars. Themes paint `.themeBackdropFlow > div` and switch it on
+   with `display: block` (inside @supports (-webkit-touch-callout: none)). */
+:root {
+  --flowOver: 150px;
+  --flowHeight: calc(100lvh + 400px);
+}
+
+.themeBackdropFlow {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow: hidden;           /* never makes the page longer */
+  pointer-events: none;
+}
+
+.themeBackdropFlow > div {
+  position: absolute;
+  top: calc(-1 * var(--flowOver));
+  left: 0;
+  right: 0;
+  height: var(--flowHeight);
+}
+
+/* Thin strips reaching past the top and bottom edges. iOS Safari fills its
+   status bar and toolbar with the background colour of a fixed element there,
+   read only when the element appears. The hub (Theme.tsx) shows fresh ones in
+   its own colour while it's open, since it's fixed and so cut off at the bars;
+   a theme could also switch them on (--edgeTop, --edgeBottom). */
 .themeEdge {
   display: none;
   position: fixed;
@@ -1151,23 +1177,20 @@ html.hubOpen {
 
 .hub {
   position: fixed;
-  /* past the top and bottom edges (padded back below), so iOS Safari fills
-     its status bar and toolbar with the hub's colour */
-  top: calc(var(--bleedTop) - var(--edgeOver));
+  top: var(--bleedTop);
   right: 0;
-  bottom: calc(var(--bleedBottom) - var(--edgeOver));
+  bottom: var(--bleedBottom);
   left: 0;
-  min-height: calc(var(--bleedHeight) + 2 * var(--edgeOver));
+  min-height: var(--bleedHeight);
   box-sizing: border-box;
   z-index: 100;
   display: flex;
   /* the content stays clear of the notch, status bar and toolbar */
   padding:
-    calc(1.5rem + env(safe-area-inset-top, 0px) + var(--edgeOver)) calc(1.5rem + env(safe-area-inset-right, 0px))
-    calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--edgeOver)) calc(1.5rem + env(safe-area-inset-left, 0px));
+    calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px))
+    calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
   overflow-y: auto;
   background-color: var(--hubBg);
-  background-color: color-mix(in srgb, var(--hubBg) 99%, transparent);
   color: #fff;
   font-family: ui-sans-serif, system-ui, Arial, sans-serif;
   transition: background-color .45s, color .45s;

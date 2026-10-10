@@ -27,38 +27,43 @@
    on a full-screen fixed layer, and it saves every visitor a live filter pass.
    The image is --hg-photo (Theme.tsx). */
 :root[data-theme="higurashi"] body {
+  /* the dimmed photo's top edge: at the very top of the page there's nothing
+     above it, and iOS Safari fills its status bar with this colour */
   background: #5d544f;
   color: var(--hg-text);
 }
 
 /* The photo, dimmed evenly for classic NVL mode (text straight on top of it).
    It's a real element (.themeBackdrop, see App.css), not a pseudo-element, and
-   not quite opaque: iOS Safari only lets a fixed layer show through its status
-   bar and toolbar if it's an element and see-through; an opaque one is cut off
-   at the bars. */
+   painted twice in iOS Safari: see .themeBackdropFlow in App.css. */
 :root[data-theme="higurashi"] .App {
   position: relative;
   isolation: isolate;
 }
 
-:root[data-theme="higurashi"] .themeBackdrop {
-  display: block;
-  z-index: -1;
+:root[data-theme="higurashi"] .themeBackdrop, :root[data-theme="higurashi"] .themeBackdropFlow > div {
   background:
     linear-gradient(rgba(0, 0, 0, .58), rgba(0, 0, 0, .58)),
     var(--hg-photo) center 30% / cover no-repeat,
-    rgba(18, 6, 12, .9);
-  opacity: .99;
+    #12060c;
 }
 
-/* iOS Safari's status bar and toolbar take these colours, measured from the
-   dimmed photo's top and bottom edges on a phone, so the bars look like the
-   picture carries on behind them */
-:root[data-theme="higurashi"] .themeEdge {
+:root[data-theme="higurashi"] .themeBackdrop {
   display: block;
-  z-index: 60;
-  --edgeTop: #5d544f;
-  --edgeBottom: #3a2b18;
+  z-index: -1;
+}
+
+@supports (-webkit-touch-callout: none) {
+  /* iOS: the page copy behind the bars, and the fixed one in the same shape */
+  :root[data-theme="higurashi"] .themeBackdropFlow {
+    display: block;
+  }
+  :root[data-theme="higurashi"] .themeBackdrop {
+    top: calc(-1 * var(--flowOver));
+    bottom: auto;
+    height: var(--flowHeight);
+    min-height: 0;
+  }
 }
 
 /* cheap CRT-ish grain over everything */
