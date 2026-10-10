@@ -1,25 +1,44 @@
 import React from 'react';
 import logo from './logo.svg';
 import './App.css';
+import './themes/higurashi.css';
+import './themes/teatime.css';
+import './themes/dark.css';
 import Navbar from './components/Navbar';
 import ContentRenderer from './components/ContentRenderer';
 import { Link } from 'react-router-dom';
+import { ThemeHub, HubButton, ThemeFilters, usePageEndMarker, useStickerTilt } from './components/Theme';
+import { PrivateProvider } from './components/Private';
+
+// The song under the logo, for themes that show a "now playing" (hidden otherwise)
+const NOW_PLAYING = { title: '2009', artist: 'glaive', url: 'https://open.spotify.com/track/1LWYInY2Cl77jqgF4U1CJd' };
+
+const TitleText = () => <span className="titleText">June <span className="titleY">Y</span>oo</span>;
 
 function App() {
+    usePageEndMarker();
+    useStickerTilt();
     return (
         <div className="App">
+          <ThemeFilters/>
+          <PrivateProvider>
+          <ThemeHub>
           <div className="container">
             <div className="sidebar">
               <div className="cart">
                 <div className="logo">
-                  <Link to="/"><img src={logo} alt="JuneYoo.dev"></img></Link>
+                  <HubButton className="logoButton" title="Themes"><img src={logo} alt="Themes"></img></HubButton>
+                  <a className="nowPlaying" href={NOW_PLAYING.url} target="_blank" rel="noopener noreferrer">
+                    <span className="nowPlayingLabel">Now playing</span>
+                    <span className="nowPlayingSong">{NOW_PLAYING.title} · {NOW_PLAYING.artist}</span>
+                  </a>
                 </div>
-                <h1 className="mobile-header"><Link to="/">JUNE YOO</Link></h1>
+                <h1 className="mobile-header"><Link to="/"><TitleText/></Link></h1>
                 <Navbar/>
               </div>
             </div>
             <div className="body">
-              <h1 className="header"><Link to="/">JUNE YOO</Link></h1>
+              <h1 className="header"><Link to="/"><TitleText/></Link></h1>
               <ContentRenderer/>
               <div className="footer">
                 <div className="copyright">© 2026 June Yoo</div>
@@ -44,6 +63,8 @@ function App() {
               </div>
             </div>
           </div>
+          </ThemeHub>
+          </PrivateProvider>
 
           {/*<Graphic />*/}
         </div>

@@ -1,5 +1,9 @@
 body {
   margin: 0;
+  /* explicit, so switching back from a theme with its own background is a
+     colour change, not a removal (Safari can otherwise leave the old colour
+     painted behind the page) */
+  background-color: #fff;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
@@ -9,6 +13,7 @@ body {
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
 
 code {

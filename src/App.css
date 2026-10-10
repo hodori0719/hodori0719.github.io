@@ -103,6 +103,37 @@ a:hover {
   height: 7rem;
 }
 
+/* the markup says "June Yoo" (themes may show it as written) */
+.header, .mobile-header {
+  text-transform: uppercase;
+}
+
+/* the logo is the button that opens the theme hub (components/Theme.tsx);
+   laid out exactly like the link it replaced */
+.logoButton {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.logoButton img {
+  transition: transform .3s;
+}
+
+/* "now playing" under the logo: only some themes show it */
+.nowPlaying {
+  display: none;
+}
+
+.logoButton:hover img, .logoButton:focus-visible img {
+  transform: rotate(-12deg) scale(1.08);
+}
+
 iframe {
   background-color: var(--lightGray);
   animation: pulse-gray 2s infinite;
@@ -326,6 +357,9 @@ a .activeDot {
 
 .content {
   width: 100%;
+  /* hidden instrument bubbles near the right edge would otherwise widen the
+     page on phones; shown ones are kept inside the column (see placeTip) */
+  overflow-x: clip;
   font-size: 1rem;
   line-height: 1.75rem;
   font-family: 'PT Serif', 'Georgia', ui-serif, 'Cambria', 'Times New Roman', 'Times', "Hiragino Kaku Gothic Pro", Osaka, Meiryo, "MS PGothic", serif;
@@ -415,7 +449,7 @@ a .activeDot {
   border-top: none;
 }
 
-.blogEntry:hover .blogTitle {
+a.blogEntry:hover .blogTitle {
   color: var(--secondary);
 }
 
@@ -476,11 +510,72 @@ i {
 
 .portalImg img {
   display: block;
-  transition: transform 0.2s ease;
 }
 
-.portalImg img:hover {
-  transform:scale(1.02);
+/* the picture is the entry's second link: hovering or focusing either the title
+   or the picture highlights the whole entry (title colour, a ring on the picture,
+   and a "Read →" label); touch screens always show the label */
+.portalLink {
+  position: relative;
+  display: block;
+}
+
+.portalLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow 0.2s;
+}
+
+.readLabel {
+  position: absolute;
+  right: .6rem;
+  bottom: .6rem;
+  padding: .2rem .6rem;
+  border-radius: 9999px;
+  background: rgba(17, 24, 39, .78);
+  color: #fff;
+  font-family: ui-sans-serif, system-ui, Arial, sans-serif;
+  font-size: .8rem;
+  font-weight: normal;
+  line-height: 1.25rem;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+
+/* hovering the picture itself (also the fallback where :has() isn't supported) */
+.portalLink:hover::after, .portalLink:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.portalLink:hover .readLabel, .portalLink:focus-visible .readLabel {
+  opacity: 1;
+  transform: none;
+}
+
+/* hovering the title lights up the picture, and the other way round */
+.pageTitle:has(.blogEntry:hover, .blogEntry:focus-visible) .portalLink::after {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.pageTitle:has(.blogEntry:hover, .blogEntry:focus-visible) .readLabel {
+  opacity: 1;
+  transform: none;
+}
+
+.pageTitle:has(.portalLink:hover, .portalLink:focus-visible) .blogTitle {
+  color: var(--secondary);
+}
+
+@media (hover: none) {
+  .readLabel {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .mobile-header {
@@ -992,4 +1087,284 @@ form button:hover {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* the theme hub: a full-screen picker that wipes out of the logo (the circle
+   is animated from Theme.tsx); themes restyle it in their own stylesheets */
+html.hubOpen {
+  overflow: hidden;
+}
+
+.hub {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  padding: 1.5rem;
+  overflow-y: auto;
+  background: #2C5F2D;
+  color: #fff;
+  font-family: ui-sans-serif, system-ui, Arial, sans-serif;
+  transition: background-color .45s, color .45s;
+}
+
+.hubInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+  max-width: 40rem;
+  /* centred when it fits, scrollable from the top when it doesn't */
+  margin: auto;
+}
+
+.hubGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .6rem;
+}
+
+.hubGroupName {
+  margin: 0;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: bold;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  opacity: .75;
+}
+
+.hub:focus {
+  outline: none;
+}
+
+.hubLogoWrap {
+  position: relative;
+  display: block;
+  line-height: 0;
+  border-radius: 9999px;
+}
+
+.hubLogo {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 9999px;
+  background-color: #2C5F2D;
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.hubSwitching .hubLogoWrap {
+  animation: hub-spin .9s cubic-bezier(.6, 0, .3, 1);
+}
+
+@keyframes hub-spin {
+  to { transform: rotate(360deg); }
+}
+
+.hubThemes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hubThemes, .hubClose, .hubGroupName, .hubUnlock {
+  transition: opacity .25s;
+}
+
+.hubSwitching .hubThemes, .hubSwitching .hubClose, .hubSwitching .hubGroupName, .hubSwitching .hubUnlock {
+  opacity: 0;
+}
+
+.hubTheme {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: .5rem .75rem;
+  width: 10.5rem;
+  padding: .5rem .5rem .6rem;
+  border: 1px solid #dddddd;
+  border-radius: .6rem;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: .9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, transform .2s, box-shadow .2s;
+}
+
+.hubTheme:hover, .hubTheme:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
+  outline: none;
+}
+
+.hubTheme[aria-pressed="true"] {
+  border-color: #79ae2e;
+  box-shadow: 0 0 0 3px #87c530;
+}
+
+.hubPreview {
+  grid-column: 1 / -1;
+  height: 5.5rem;
+  border-radius: .35rem;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+
+.hubName {
+  font-weight: bold;
+}
+
+/* the answer that unlocks private posts */
+.hubUnlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem .6rem;
+  font-size: .9rem;
+}
+
+.hubHint {
+  width: 100%;
+  text-align: center;
+  opacity: .85;
+}
+
+.hubUnlock input {
+  width: 7rem;
+  margin: 0;
+  padding: .35rem .7rem;
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 9999px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.hubUnlock input:focus {
+  outline: 2px solid #87c530;
+  outline-offset: 1px;
+}
+
+.hubUnlockButton {
+  padding: .35rem .9rem;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.hubUnlockButton:hover, .hubUnlockButton:focus-visible {
+  background: rgba(255, 255, 255, .15);
+  outline: none;
+}
+
+.hubUnlockStatus {
+  min-height: 1.4em;
+}
+
+.hubUnlock .hubUnlockStatus:last-child {
+  width: 100%;
+  text-align: center;
+}
+
+.hubWrong input {
+  animation: hub-shake .35s;
+}
+
+@keyframes hub-shake {
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+.hubClose {
+  padding: .3rem .9rem;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  opacity: .7;
+  cursor: pointer;
+}
+
+.hubClose:hover, .hubClose:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hubSwitching .hubLogoWrap, .hubWrong input {
+    animation: none;
+  }
+}
+
+/* private posts: a lock before the placeholder title, and the locked page */
+.lockIcon {
+  width: .8em;
+  height: .8em;
+  margin-right: .35em;
+  vertical-align: -.05em;
+  fill: currentColor;
+}
+
+.lockedEntry .blogTitle {
+  color: gray;
+}
+
+.lockedPost {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  padding: 3rem 0;
+  text-align: center;
+}
+
+.lockedPost > .lockIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0 0 .5rem;
+  color: var(--lightGray);
+}
+
+.lockedPost h2 {
+  margin: 0;
+}
+
+/* the shared date style is padded to sit beside a title; here it's centred */
+.lockedPost .blogTime {
+  padding-left: 0;
+}
+
+.lockedPost p {
+  margin: .75rem 0 1rem;
+}
+
+.unlockButton {
+  padding: .45rem 1.3rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: #fff;
+  font-family: "Cabin", sans-serif;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color .2s;
+}
+
+.unlockButton:hover, .unlockButton:focus-visible {
+  background: var(--secondary);
 }

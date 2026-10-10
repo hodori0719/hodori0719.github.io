@@ -1,5 +1,5 @@
 Hi, I'm June.
 
-I am no longer maintaining professional information on this site—please find that [here](https://linkedin.com/in/juneyoo).
+I'm no longer maintaining professional information on this site—please find that [here](https://linkedin.com/in/juneyoo). For **fun things**, try clicking the logo.
 
-I also write [orchestral music](/music) 🎶, and occasionally play/listen to classical music.
+I'm also a big classical music nerd. You might be here to find my [orchestral music](/music) 🎶.

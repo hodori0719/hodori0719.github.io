@@ -8,6 +8,7 @@ export type BlogTitle = {
     imgSrc?: string,
     desc?: string,
     gh?: string,
+    locked?: boolean,     // a private post shown as a placeholder until unlocked
 }
 
 export type Blog = {
@@ -29,32 +30,10 @@ export const ProjectIndex: Blog[] = [
     },
 ]
 
-// Hidden on the live site while posts are being revised (shown on the dev server).
-// Keep the check inline: the build then leaves these posts out of the bundle entirely.
-export const BlogIndex: Blog[] = process.env.NODE_ENV === 'production' ? [] : [
-    {
-        titleElem: {
-            title: "El Camino Real",
-            url: "blog/el-camino-real",
-            date: "Mar 15, 2026",
-            imgSrc: "../assets/burlingameh.jpg",
-            tags: ["Essay"],
-            isProject: false,
-        },
-        markdown: require("./writing/031426.md"),
-    },
-        {
-        titleElem: {
-            title: "Gallery",
-            url: "blog/gallery",
-            date: "",
-            imgSrc: "../assets/fighting.jpeg",
-            tags: ["Art"],
-            isProject: false,
-        },
-        markdown: require("./Gallery.md"),
-    },
-]
+// Public posts. Private ones are sealed (see components/Private.tsx) and listed
+// by ContentRenderer. The blog is hidden on the live site for now (shown on the
+// dev server); keep the check inline so the build leaves these out entirely.
+export const BlogIndex: Blog[] = process.env.NODE_ENV === 'production' ? [] : [];
 
 export const MusicIndex: Blog[] = [
     {

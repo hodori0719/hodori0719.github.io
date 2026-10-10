@@ -5,6 +5,10 @@ import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { BrowserRouter } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop'
+import { applyTheme, savedTheme } from './components/Theme';
+
+// before the first render, so a saved theme doesn't flash the default one
+applyTheme(savedTheme());
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

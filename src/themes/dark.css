@@ -1,0 +1,96 @@
+/* Default Dark: the default look with the lights off. Same layout and fonts;
+   colours come mostly from the shared variables, plus the few places the default
+   stylesheet hard-codes a light colour.
+   Everything is scoped to :root[data-theme="dark"]; the default theme is untouched. */
+
+:root[data-theme="dark"] {
+  --primary: #9ccc5a;
+  --secondary: #c3e48f;
+  --black: #e6e8eb;              /* used as the main text colour */
+  --lightGray: #2e353d;
+  --lightPrimary: rgba(156, 204, 90, .25);
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] body {
+  background-color: #111418;
+}
+
+/* placeholders pulse between dark greys instead of whitesmoke */
+:root[data-theme="dark"] .loading {
+  animation-name: dark-loading;
+}
+
+:root[data-theme="dark"] iframe {
+  animation-name: dark-loading;
+}
+
+@keyframes dark-loading {
+  from { background-color: var(--lightGray); }
+  to { background-color: #1b2026; }
+}
+
+/* these use --black as a background in the default theme */
+:root[data-theme="dark"] .content .codeBox {
+  background-color: #0b0e12 !important;
+}
+
+:root[data-theme="dark"] .content .codeBox:hover {
+  background-color: transparent !important;
+}
+
+:root[data-theme="dark"] .instGroup::after {
+  background: #262c33;
+  color: var(--black);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
+
+:root[data-theme="dark"] .logo img {
+  background-color: #2C5F2D;
+}
+
+:root[data-theme="dark"] .github:hover {
+  fill: #f0f0f0;
+}
+
+/* light green buttons need dark text */
+:root[data-theme="dark"] form button, :root[data-theme="dark"] .unlockButton {
+  color: #111418;
+}
+
+:root[data-theme="dark"] .readLabel {
+  background: rgba(0, 0, 0, .75);
+}
+
+/* the hub's cards */
+:root[data-theme="dark"] .hub {
+  background: #1a2a1b;
+}
+
+:root[data-theme="dark"] .hubTheme {
+  border-color: #2e353d;
+  background: #1b2026;
+  color: var(--black);
+}
+
+:root[data-theme="dark"] .hubTheme[aria-pressed="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary);
+}
+
+:root[data-theme="dark"] .hubUnlock input {
+  border-color: #2e353d;
+  background: #1b2026;
+  color: var(--black);
+}
+
+:root[data-theme="dark"] .hubUnlock input:focus {
+  outline-color: var(--primary);
+}
+
+/* link icons, recoloured for the dark page */
+:root[data-theme="dark"] .content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg)) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ccc5a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5'/%3E%3Cpath d='M19 5l-8 8'/%3E%3Cpath d='M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg)):hover { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3e48f' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5'/%3E%3Cpath d='M19 5l-8 8'/%3E%3Cpath d='M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .obEmail { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ccc5a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .obEmail:hover, :root[data-theme="dark"] .obEmail:focus-visible { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3e48f' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .obEmail.copied { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3e48f' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }

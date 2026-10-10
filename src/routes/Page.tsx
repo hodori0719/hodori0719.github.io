@@ -28,8 +28,12 @@ const embeds = { 'music-list': MusicWorkList } as any;
 
 // `title` names the tab for section pages ("Music"); a post or work page passes
 // just its own entry, which is used instead. No title at all means the home page.
-const Page = ({ pagetitles, markdown, title } : { pagetitles?: BlogTitle[], markdown: string, title?: string }) => {
-    usePageTitle(title ?? (pagetitles?.length === 1 ? pagetitles[0].title : undefined));
+// The page's markdown is fetched from `markdown` (a bundled file), or given
+// directly as `text` (an unlocked private post).
+const Page = ({ pagetitles, markdown, text, title } : { pagetitles?: BlogTitle[], markdown?: string, text?: string, title?: string }) => {
+    // a single entry with no section title is a post's own header, not a list
+    const isPost = !title && pagetitles?.length === 1;
+    usePageTitle(title ?? (isPost ? pagetitles![0].title : undefined));
 
     const [markdownText, setMarkdownText] = React.useState('');
     const [loading, setLoading] = React.useState(true)
@@ -37,17 +41,22 @@ const Page = ({ pagetitles, markdown, title } : { pagetitles?: BlogTitle[], mark
     React.useEffect(() => {
         // Every route reuses this component, so a slow fetch for the page we just
         // left could land after the new one and overwrite it. Drop stale results.
+        if (text !== undefined || !markdown) {
+            setMarkdownText(text ?? '');
+            setLoading(false);
+            return;
+        }
         let current = true;
         setLoading(true);
         fetch(markdown)
             .then((response) => response.text())
-            .then((text) => {
+            .then((body) => {
                 if (!current) return;
-                setMarkdownText(text);
+                setMarkdownText(body);
                 setLoading(false);
             });
         return () => { current = false; };
-    }, [markdown]);
+    }, [markdown, text]);
 
     const titles = pagetitles && (
         <EntryList
@@ -58,7 +67,7 @@ const Page = ({ pagetitles, markdown, title } : { pagetitles?: BlogTitle[], mark
             sorts={titleSorts}
             placeholder='Search'
             noun={['post', 'posts']}
-            renderItem={t => <BlogEntry props={t}/>}
+            renderItem={t => <BlogEntry props={t} header={isPost}/>}
         />
     )
 

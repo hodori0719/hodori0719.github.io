@@ -1,0 +1,369 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+import logo from '../logo.svg';
+import { usePrivate, PRIVATE_HINT, PRIVATE_ENABLED, canUnlock } from './Private';
+
+// Site themes. The default look is the plain site CSS. Every other theme is:
+//   - a stylesheet in src/themes/<id>.css (imported in App.tsx) whose rules are
+//     all scoped to :root[data-theme="<id>"] (checked by themes.test.ts), and
+//   - an entry below: its name, any web fonts (loaded only when it's switched
+//     on) and CSS variables that the stylesheet can't set itself (e.g. url()s
+//     of files in public/, which the CSS bundler would try to resolve).
+// To add a theme: write the stylesheet, import it in App.tsx, add an entry here.
+type ThemeConfig = {
+    name: string,
+    mode: 'Light' | 'Dark',
+    preview: string,                 // CSS background for its card in the theme hub
+    themeColor: string,              // browser chrome tint (<meta name="theme-color">)
+    fonts?: string,
+    vars?: Record<string, string>,
+};
+
+export const THEMES = {
+    default: {
+        name: 'Default',
+        mode: 'Light',
+        themeColor: '#ffffff',
+        preview: 'linear-gradient(90deg, #79ae2e 0 18%, #fff 18%)',
+    },
+    dark: {
+        name: 'Default Dark',
+        mode: 'Dark',
+        themeColor: '#111418',
+        preview: 'linear-gradient(90deg, #9ccc5a 0 18%, #111418 18%)',
+    },
+    higurashi: {
+        name: 'Onikakushi',
+        mode: 'Dark',
+        themeColor: '#12060c',
+        preview: `linear-gradient(rgba(0, 0, 0, .4), rgba(0, 0, 0, .4)), url("${process.env.PUBLIC_URL}/assets/hinamizawa.jpg") center 30% / cover`,
+        fonts: 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=M+PLUS+1p:wght@400;500;700&family=Sofia+Sans+Extra+Condensed:wght@100..700&display=swap',
+        // Shirakawa-go from the Ogimachi Joseki observatory, by Jason Ortego (CC0, Wikimedia Commons)
+        vars: { '--hg-photo': `url("${process.env.PUBLIC_URL}/assets/hinamizawa.jpg")` },
+    },
+    teatime: {
+        name: 'Tea Time',
+        mode: 'Light',
+        themeColor: '#fffaf3',
+        preview: 'radial-gradient(circle, #ffd0e1 0 5px, transparent 5.5px) 0 0 / 22px 22px, radial-gradient(circle, #ffd0e1 0 5px, transparent 5.5px) 11px 11px / 22px 22px, #fffaf3',
+        fonts: 'https://fonts.googleapis.com/css2?family=Coming+Soon&family=Montserrat:wght@900&family=Zen+Maru+Gothic:wght@500;700&family=DotGothic16&display=swap',
+    },
+} satisfies Record<string, ThemeConfig>;
+
+export type Theme = keyof typeof THEMES;
+const THEME_IDS = Object.keys(THEMES) as Theme[];
+const STORAGE_KEY = 'theme';
+
+const config = (theme: Theme): ThemeConfig => THEMES[theme];
+
+function loadFonts(href?: string) {
+    if (!href || document.querySelector(`link[href="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.appendChild(link);
+}
+
+export function applyTheme(theme: Theme) {
+    const root = document.documentElement;
+    // clear every other theme's variables, then set this one's
+    for (const id of THEME_IDS) for (const name of Object.keys(config(id).vars || {})) root.style.removeProperty(name);
+    if (theme === 'default') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    for (const [name, value] of Object.entries(config(theme).vars || {})) root.style.setProperty(name, value);
+    // Safari tints its tab bar from this; without it, the old theme's colour can linger
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', config(theme).themeColor);
+    loadFonts(config(theme).fonts);
+}
+
+export function savedTheme(): Theme {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved && (THEME_IDS as string[]).includes(saved) ? saved as Theme : 'default';
+    } catch {
+        return 'default';
+    }
+}
+
+// The hub: the logo opens a full-screen panel that wipes out of the button in a
+// circle. It holds the themes (light ones, then dark) and the answer field that
+// unlocks private posts. Picking a theme swaps it while the screen is covered,
+// then the panel wipes back into the button, so the change happens behind a
+// stinger instead of as a sudden flash. Each theme styles the hub itself (.hub)
+// in its own stylesheet.
+type HubFocus = 'theme' | 'unlock';
+const HubContext = React.createContext<(from: HTMLElement, keyboard: boolean, focus: HubFocus) => void>(() => {});
+const MODES = ['Light', 'Dark'] as const;
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.7, 0, .3, 1)';
+
+export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
+    const [open, setOpen] = React.useState(false);
+    const [theme, setTheme] = React.useState<Theme>(savedTheme);
+    const [switching, setSwitching] = React.useState(false);
+    const busy = React.useRef(false);
+    const hub = React.useRef<HTMLDivElement>(null);
+    const opener = React.useRef<HTMLElement | null>(null);
+    const byKeyboard = React.useRef(false);
+    const focusOn = React.useRef<HubFocus>('theme');
+    const { posts, unlock, lock } = usePrivate();
+    const [answer, setAnswer] = React.useState('');
+    const [answerState, setAnswerState] = React.useState<'idle' | 'checking' | 'wrong' | 'right'>('idle');
+
+    // a circle centred on the button that opened the hub; full size covers the screen
+    const circle = (full: boolean) => {
+        const b = opener.current?.getBoundingClientRect();
+        const x = b ? b.left + b.width / 2 : window.innerWidth / 2;
+        const y = b ? b.top + b.height / 2 : window.innerHeight / 2;
+        const r = full ? Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) : 0;
+        return `circle(${r}px at ${x}px ${y}px)`;
+    };
+
+    const show = React.useCallback((from: HTMLElement, keyboard: boolean, focus: HubFocus) => {
+        if (busy.current) return;
+        opener.current = from;
+        byKeyboard.current = keyboard;
+        focusOn.current = focus;
+        setAnswer('');
+        setAnswerState('idle');
+        setOpen(true);
+    }, []);
+
+    // wipe in; from an "Unlock" button, straight to the answer field; otherwise
+    // keyboard users land on the current theme, mouse users on the hub itself
+    // (so no focus ring appears until they press Tab)
+    React.useLayoutEffect(() => {
+        const el = hub.current;
+        if (!open || !el) return;
+        document.documentElement.classList.add('hubOpen');
+        el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration: reducedMotion() ? 0 : 520, easing: EASE });
+        const field = el.querySelector<HTMLInputElement>('.hubUnlock input');
+        if (focusOn.current === 'unlock' && field) field.focus({ preventScroll: true });
+        else if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]')?.focus();
+        else el.focus({ preventScroll: true });
+    }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const hide = async () => {
+        const el = hub.current;
+        if (!el) return;
+        busy.current = true;
+        await el.animate([{ clipPath: circle(true) }, { clipPath: circle(false) }], { duration: reducedMotion() ? 0 : 460, easing: EASE, fill: 'forwards' }).finished;
+        document.documentElement.classList.remove('hubOpen');
+        setOpen(false);
+        busy.current = false;
+        // hand focus back to the logo only for keyboard users: after a click,
+        // Safari would draw a focus ring there (and leave it where the logo sat
+        // in the old theme)
+        if (byKeyboard.current) opener.current?.focus({ preventScroll: true });
+        else (document.activeElement as HTMLElement | null)?.blur();
+    };
+
+    const choose = async (id: Theme) => {
+        if (busy.current) return;
+        if (id === theme) return hide();
+        busy.current = true;
+        setSwitching(true);                       // the cards fade, the logo spins
+        await sleep(reducedMotion() ? 0 : 280);
+        applyTheme(id);                           // the hub recolours to the new theme
+        setTheme(id);
+        try { localStorage.setItem(STORAGE_KEY, id); } catch { /* still switches for this visit */ }
+        await sleep(reducedMotion() ? 0 : 620);
+        setSwitching(false);
+        busy.current = false;
+        await hide();
+    };
+
+    // the right answer unlocks every private post, then the hub closes on its own
+    const submit = async () => {
+        if (busy.current || answerState === 'checking' || !answer.trim()) return;
+        setAnswerState('checking');
+        if (await unlock(answer)) {
+            setAnswerState('right');
+            await sleep(reducedMotion() ? 0 : 650);
+            await hide();
+        } else {
+            setAnswerState('wrong');
+        }
+    };
+
+    // Escape closes; Tab stays inside the hub
+    const onKey = (e: React.KeyboardEvent) => {
+        if (e.key === 'Escape') { e.preventDefault(); if (!busy.current) hide(); return; }
+        if (e.key !== 'Tab') return;
+        const items = Array.from(hub.current?.querySelectorAll<HTMLElement>('button, input') || []);
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+
+    return (
+        <HubContext.Provider value={show}>
+            {children}
+            {open && createPortal(
+                <div
+                    className={'hub' + (switching ? ' hubSwitching' : '')}
+                    ref={hub}
+                    role='dialog'
+                    aria-modal='true'
+                    aria-label='Themes and private posts'
+                    tabIndex={-1}
+                    onKeyDown={onKey}
+                    onClick={e => { if (e.target === e.currentTarget && !busy.current) hide(); }}
+                >
+                    <div className='hubInner'>
+                        <span className='hubLogoWrap'><img className='hubLogo' src={logo} alt='' /></span>
+                        {MODES.map(mode => (
+                            <section className='hubGroup' key={mode} aria-label={`${mode} themes`}>
+                                <h2 className='hubGroupName'>{mode}</h2>
+                                <ul className='hubThemes'>
+                                    {THEME_IDS.filter(id => config(id).mode === mode).map(id => (
+                                        <li key={id}>
+                                            <button type='button' className='hubTheme' aria-pressed={id === theme} onClick={() => choose(id)}>
+                                                <span className='hubPreview' aria-hidden='true' style={{ background: config(id).preview }} />
+                                                <span className='hubName'>{config(id).name}</span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        ))}
+                        {PRIVATE_ENABLED && <div className={'hubUnlock' + (answerState === 'wrong' ? ' hubWrong' : '')}>
+                            {posts
+                                ? <>
+                                    <span className='hubUnlockStatus'>{answerState === 'right' ? 'Unlocked ♪' : 'Private posts unlocked'}</span>
+                                    {answerState !== 'right' && <button type='button' className='hubUnlockButton' onClick={lock}>Lock again</button>}
+                                </>
+                                : canUnlock()
+                                    ? <>
+                                        <label htmlFor='hubAnswer' className='hubHint'>{PRIVATE_HINT}</label>
+                                        <input
+                                            id='hubAnswer'
+                                            autoComplete='off'
+                                            spellCheck={false}
+                                            value={answer}
+                                            aria-invalid={answerState === 'wrong'}
+                                            onChange={e => { setAnswer(e.target.value); if (answerState === 'wrong') setAnswerState('idle'); }}
+                                            onKeyDown={e => { if (e.key === 'Enter') submit(); }}
+                                        />
+                                        <button type='button' className='hubUnlockButton' onClick={submit} disabled={answerState === 'checking'}>Unlock</button>
+                                        <span className='hubUnlockStatus' role='status'>{answerState === 'wrong' ? 'Not quite.' : ''}</span>
+                                    </>
+                                    : <span className='hubUnlockStatus'>Private posts can only be unlocked over https.</span>}
+                        </div>}
+                        <button type='button' className='hubClose' onClick={() => { if (!busy.current) hide(); }}>Close</button>
+                    </div>
+                </div>,
+                document.body,
+            )}
+        </HubContext.Provider>
+    );
+};
+
+// A button that opens the hub (`focus='unlock'` starts at the answer field).
+export const HubButton = ({ className, title = 'Themes', focus = 'theme', children }: { className?: string, title?: string, focus?: HubFocus, children: React.ReactNode }) => {
+    const open = React.useContext(HubContext);
+    return (
+        // a click with no mouse position (detail 0) came from Enter or Space
+        <button type='button' className={className} title={title} aria-haspopup='dialog' onClick={e => open(e.currentTarget, e.detail === 0, focus)}>
+            {children}
+        </button>
+    );
+};
+
+// The "2000s background photo" look: slight paint-like wobble, posterize, and
+// dark "poster edges" inked along the outlines (as on the original covers).
+// Used by the Higurashi CSS via url(#higurashi-paint).
+export const ThemeFilters = () => (
+    <svg width='0' height='0' style={{ position: 'absolute' }} aria-hidden='true' focusable='false'>
+        <filter id='higurashi-paint' colorInterpolationFilters='sRGB'>
+            <feTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='2' seed='7' result='noise' />
+            <feDisplacementMap in='SourceGraphic' in2='noise' scale='3' xChannelSelector='R' yChannelSelector='G' result='wobble' />
+            <feGaussianBlur in='wobble' stdDeviation='0.6' result='soft' />
+            <feComponentTransfer in='soft' result='poster'>
+                <feFuncR type='discrete' tableValues='0 .14 .28 .43 .57 .71 .86 1' />
+                <feFuncG type='discrete' tableValues='0 .14 .28 .43 .57 .71 .86 1' />
+                <feFuncB type='discrete' tableValues='0 .16 .33 .5 .66 .83 1' />
+            </feComponentTransfer>
+            {/* "poster edges": find edges in the softened image and ink them in */}
+            {/* edges come from a blurred copy, so fine grain isn't inked; only edges
+                above a threshold (~.07) turn dark */}
+            <feGaussianBlur in='wobble' stdDeviation='1.4' result='edgeSource' />
+            <feColorMatrix in='edgeSource' type='saturate' values='0' result='gray' />
+            <feConvolveMatrix in='gray' order='3' kernelMatrix='-1 -1 -1 -1 8 -1 -1 -1 -1' preserveAlpha='true' result='edges' />
+            <feComponentTransfer in='edges' result='ink'>
+                <feFuncR type='linear' slope='-6' intercept='1.42' />
+                <feFuncG type='linear' slope='-6' intercept='1.42' />
+                <feFuncB type='linear' slope='-6' intercept='1.42' />
+            </feComponentTransfer>
+            <feBlend in='poster' in2='ink' mode='multiply' />
+        </filter>
+        {/* the logo look: a condensed face whose strokes waver like a 2000s ripple filter */}
+        <filter id='higurashi-melt' x='-5%' y='-10%' width='110%' height='120%' colorInterpolationFilters='sRGB'>
+            <feTurbulence type='fractalNoise' baseFrequency='0.018 0.11' numOctaves='2' seed='4' result='ripple' />
+            <feDisplacementMap in='SourceGraphic' in2='ripple' scale='3.5' xChannelSelector='R' yChannelSelector='G' />
+        </filter>
+    </svg>
+);
+
+// Marks the last line of text on the page (class "pageEnd") so a theme can put
+// a "next page" cursor right after the final word. Re-checked whenever the
+// content changes, since pages load their markdown after navigating.
+export function usePageEndMarker() {
+    const { pathname } = useLocation();
+    React.useEffect(() => {
+        const content = document.querySelector('.content');
+        if (!content) return;
+        const mark = () => {
+            content.querySelectorAll('.pageEnd').forEach(e => e.classList.remove('pageEnd'));
+            // walk down to the innermost block that ends with the page's last words:
+            // stop once the last thing in it is plain text or an inline element
+            let el: Element = content;
+            for (;;) {
+                const lastNode = Array.from(el.childNodes).reverse().find(n =>
+                    n.nodeType === Node.ELEMENT_NODE
+                        ? (n as HTMLElement).innerText?.trim() && !(n as Element).matches('.srOnly, .sr-only, h2#footnote-label')
+                        : n.textContent?.trim());
+                if (!lastNode || lastNode.nodeType !== Node.ELEMENT_NODE) break;
+                const next = lastNode as Element;
+                if (getComputedStyle(next).display.startsWith('inline')) break;
+                el = next;
+            }
+            // only after running text: a page that ends on a title, image or list of
+            // posts gets no cursor
+            if (el !== content && el.matches('p, li, blockquote, .musicWork')) el.classList.add('pageEnd');
+        };
+        mark();
+        const observer = new MutationObserver(mark);
+        observer.observe(content, { childList: true, subtree: true });
+        return () => observer.disconnect();
+    }, [pathname]);
+}
+
+// Gives each picture on the page its own slight tilt (--tilt) and tape placement
+// (--tape-x, --tape-tilt), for themes that show pictures stuck on like photos.
+// Neighbours lean opposite ways; how far comes from a hash of the picture's
+// address, so a picture keeps the same angle every visit. Unused by the default.
+export function useStickerTilt() {
+    const { pathname } = useLocation();
+    React.useEffect(() => {
+        const content = document.querySelector('.content');
+        if (!content) return;
+        const tilt = () => content.querySelectorAll('img').forEach((img, i) => {
+            let h = 2166136261;
+            for (const c of img.getAttribute('src') || String(i)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+            const holder = (img.closest('.portalImg') as HTMLElement | null) || img;
+            holder.style.setProperty('--tilt', `${(i % 2 ? 1 : -1) * (0.3 + (h % 60) / 100)}deg`);
+            holder.style.setProperty('--tape-x', `${32 + (h >>> 8) % 36}%`);
+            holder.style.setProperty('--tape-tilt', `${(h >>> 16) % 9 - 4}deg`);
+        });
+        tilt();
+        // pages load their markdown after navigating; only new elements matter
+        // (setting the variables above doesn't re-trigger this)
+        const observer = new MutationObserver(tilt);
+        observer.observe(content, { childList: true, subtree: true });
+        return () => observer.disconnect();
+    }, [pathname]);
+}
