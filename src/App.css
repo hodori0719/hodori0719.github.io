@@ -384,17 +384,14 @@ a .activeDot {
   align-items: center;
 }
 
+/* the icons' viewBoxes are cropped to their drawings, so one size fits all */
 .links svg {
-  height: 18px;
-  width: 18px;
-  margin-left: .5rem;
+  display: block;
+  height: 16px;
+  width: 16px;
+  margin-left: .65rem;
   fill: gray;
   transition: fill 0.2s;
-}
-
-.information {
-  height: 20px !important;
-  width: 20px !important;
 }
 
 .information:hover {
@@ -696,16 +693,9 @@ form button:hover {
     aspect-ratio: 1;
   }
   .links svg {
-    height: 32px;
-    width: 32px;
-  }
-  .links svg.information {
-    height: 34px !important;
-    width: 34px !important;
-  }
-  .links svg.rss {
-    height: 34px !important;
-    width: 34px !important;
+    height: 26px;
+    width: 26px;
+    margin-left: 1rem;
   }
   .App {
     margin-top: 2rem;
