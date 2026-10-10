@@ -337,8 +337,8 @@
 
 /* the same record, bigger, in the theme hub */
 :root[data-theme="teatime"] .hubLogo {
-  width: 5.5rem;
-  height: 5.5rem;
+  width: 4.5rem;
+  height: 4.5rem;
 }
 
 :root[data-theme="teatime"] .logoButton::after, :root[data-theme="teatime"] .hubLogoWrap::after {
