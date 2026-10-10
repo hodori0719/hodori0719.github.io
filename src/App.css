@@ -1202,8 +1202,10 @@ html.hubOpen {
   align-items: center;
   gap: 1.75rem;
   max-width: 40rem;
-  /* centred when it fits, scrollable from the top when it doesn't */
-  margin: auto;
+  /* roughly centred, but placed from the top by the screen's height alone
+     (not the content's, which differs between themes' fonts), so the logo
+     stays put when the theme changes; scrollable when it doesn't fit */
+  margin: max(0px, calc(50svh - 1.5rem - 21rem)) auto auto;
 }
 
 .hubGroup {

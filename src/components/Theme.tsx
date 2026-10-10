@@ -264,8 +264,10 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         applyTheme(id);                           // the hub recolours to the new theme
         setTheme(id);
         try { localStorage.setItem(STORAGE_KEY, id); } catch { /* still switches for this visit */ }
+        // and so do the browser's bars: they can only switch at once, so at the
+        // middle of the hub's colour fade (.hub's background-color transition)
         clearEdgeTimers();
-        for (const edge of EDGES) tintEdge(edge, true);   // and so do the browser's bars
+        edgeTimers.current.push(setTimeout(() => { for (const edge of EDGES) tintEdge(edge, true); }, reducedMotion() ? 0 : 225));
         await sleep(reducedMotion() ? 0 : 620);
         setSwitching(false);
         // iOS Safari samples a full-screen layer's colour for its edges when the

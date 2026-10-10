@@ -111,7 +111,9 @@ const Page = ({ pagetitles, markdown, text, title } : { pagetitles?: BlogTitle[]
                             }
                             // footnotes, mailto: and other non-route links stay plain anchors
                             if (/#user-content-/.test(href) || /^[a-z][a-z0-9+.-]*:/i.test(href)) {
-                                return <a {...rest} className={className} href={href}>{children}</a>
+                                // iOS draws the footnotes' ↩ as an emoji; ask for the text glyph
+                                const text = React.Children.map(children, c => typeof c === 'string' ? c.replace(/↩(?!\uFE0E)/g, '↩\uFE0E') : c);
+                                return <a {...rest} className={className} href={href}>{text}</a>
                             }
                             return <Link to={href}>{children}</Link>
                         }
