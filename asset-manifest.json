@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/static/css/main.355d161f.css",
-    "main.js": "/static/js/main.1ba5ba5e.js",
+    "main.css": "/static/css/main.7baa156e.css",
+    "main.js": "/static/js/main.44357ae9.js",
     "static/js/453.f6bfdf03.chunk.js": "/static/js/453.f6bfdf03.chunk.js",
     "static/media/logo.svg": "/static/media/logo.131b86609e0f6f02ccf4fe232ecda807.svg",
     "static/media/totoro.md": "/static/media/totoro.0f20b74161393aaf0737.md",
@@ -23,12 +23,12 @@
     "static/media/Home.md": "/static/media/Home.c9386e058638e34c6a6f.md",
     "static/media/About.md": "/static/media/About.c342290bbd1a7306acda.md",
     "static/media/Projects.md": "/static/media/Projects.31d6cfe0d16ae931b73c.md",
-    "main.355d161f.css.map": "/static/css/main.355d161f.css.map",
-    "main.1ba5ba5e.js.map": "/static/js/main.1ba5ba5e.js.map",
+    "main.7baa156e.css.map": "/static/css/main.7baa156e.css.map",
+    "main.44357ae9.js.map": "/static/js/main.44357ae9.js.map",
     "453.f6bfdf03.chunk.js.map": "/static/js/453.f6bfdf03.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.355d161f.css",
-    "static/js/main.1ba5ba5e.js"
+    "static/css/main.7baa156e.css",
+    "static/js/main.44357ae9.js"
   ]
 }
