@@ -1,5 +1,5 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import logo from '../logo.svg';
 import { usePrivate, PRIVATE_HINT, PRIVATE_ENABLED, canUnlock } from './Private';
@@ -117,6 +117,23 @@ const ROWS = MODES.map(mode => ({ mode, ids: THEME_IDS.filter(id => config(id).m
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// iOS (and iPadOS) Safari, whose bars show the page's background (see tintEdge)
+const IOS = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('-webkit-touch-callout', 'none');
+
+// the hub's background as it is now (colour and patterns), to lay over it
+// (.hubFrom); its background stays put when it scrolls, so the copy follows
+const hubBackdrop = (el: HTMLElement): React.CSSProperties => {
+    const s = getComputedStyle(el);
+    return {
+        top: el.scrollTop,
+        backgroundColor: s.backgroundColor,
+        backgroundImage: s.backgroundImage,
+        backgroundSize: s.backgroundSize,
+        backgroundPosition: s.backgroundPosition,
+        backgroundRepeat: s.backgroundRepeat,
+        backgroundBlendMode: s.backgroundBlendMode,
+    };
+};
 const EASE = 'cubic-bezier(.7, 0, .3, 1)';
 
 // the fraction of the wipe's time at which EASE reaches `progress` (0..1), so
@@ -226,6 +243,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [theme, setTheme] = React.useState<Theme>(savedTheme);
     const [switching, setSwitching] = React.useState(false);   // the logo spins
     const [faded, setFaded] = React.useState(false);           // the cards are faded out
+    const [fadeFrom, setFadeFrom] = React.useState<React.CSSProperties | null>(null);   // the old theme's background, fading out
     const [hubKey, setHubKey] = React.useState(0);
     // the edge strips (.themeEdge): the theme's own, or the hub's colour while
     // it's open. iOS Safari reads their colour for its bars only when they
@@ -249,7 +267,9 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     // elements at those edges, or at the very top of a page from the page's
     // background, none of which know about the hub (it's cut off at the bars).
     // While the hub covers an edge, paint that bar with the hub's colour
-    // (--hubBg); `false` hands it back to the theme.
+    // (--hubBg); `false` hands it back to the theme. The page's background is
+    // tinted only there: elsewhere it would just show around the hub as it
+    // wipes in and out, behind the page.
     const tintEdge = (edge: Edge, on: boolean) => {
         const root = document.documentElement;
         // off is a fresh transparent strip, not none: see hide()
@@ -258,9 +278,11 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         setEdgeKey(k => ({ ...k, [edge]: k[edge] + 1 }));
         if (edge !== 'Top') return;
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (color) {
-            root.style.backgroundColor = color;
-            document.body.style.backgroundColor = color;
+        if (on) {
+            if (IOS) {
+                root.style.backgroundColor = color;
+                document.body.style.backgroundColor = color;
+            }
             meta?.setAttribute('content', color);
         } else {
             root.style.removeProperty('background-color');
@@ -305,6 +327,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         focusOn.current = focus;
         setAnswer('');
         setAnswerState('idle');
+        setFaded(false);                // (still faded if a theme was just chosen)
         setOpen(true);
     }, []);
 
@@ -372,24 +395,30 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         setSwitching(true);                       // the logo spins
         setFaded(true);                           // and the cards fade
         await sleep(reducedMotion() ? 0 : 280);
-        applyTheme(id);                           // the hub recolours to the new theme
+        // the hub crossfades to the new theme: a copy of its old background
+        // (patterns too, which can't fade by themselves) is laid over it and
+        // fades out (.hubFrom). It's in place before the theme changes, so the
+        // new background never shows on its own first.
+        const el = hub.current;
+        if (el && !reducedMotion()) flushSync(() => setFadeFrom(hubBackdrop(el)));
+        applyTheme(id);
         setTheme(id);
         try { localStorage.setItem(STORAGE_KEY, id); } catch { /* still switches for this visit */ }
         // and so do the browser's bars: they can only switch at once, so at the
-        // middle of the hub's colour fade (.hub's background-color transition),
-        // allowing for Safari taking about 100ms to repaint them
+        // middle of the hub's crossfade, allowing for Safari taking about 100ms
+        // to repaint them
         clearEdgeTimers();
         edgeTimers.current.push(setTimeout(() => { for (const edge of EDGES) tintEdge(edge, true); }, reducedMotion() ? 0 : 100));
         await sleep(reducedMotion() ? 0 : 620);
         setSwitching(false);
         // iOS Safari samples a full-screen layer's colour for its edges when the
         // layer appears, but not when its colour later changes. So swap in an
-        // identical fresh copy of the hub, now in the new colour, before closing
-        // (cards still faded, so they fade back in as before).
+        // identical fresh copy of the hub, now in the new colour, before closing.
+        setFadeFrom(null);
         setHubKey(k => k + 1);
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        setFaded(false);
         busy.current = false;
+        // it closes on the new logo alone: the cards stay faded until it next opens
         await hide();
     };
 
@@ -439,6 +468,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
                     onKeyDown={onKey}
                     onClick={e => { if (e.target === e.currentTarget && !busy.current) hide(); }}
                 >
+                    {fadeFrom && <div className='hubFrom' aria-hidden='true' style={fadeFrom} />}
                     <div className='hubInner'>
                         <span className='hubLogoWrap'>
                             <img className='hubLogo' src={logo} alt='' style={{ animationDelay: `${spinDelay}ms` }} />

@@ -1215,6 +1215,27 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   transition: background-color .45s, color .45s;
 }
 
+/* changing theme: a copy of the old theme's background over the new one's,
+   fading out (Theme.tsx), so colours and patterns crossfade; the hub's own
+   colour switches at once underneath */
+.hubFrom {
+  position: absolute;
+  z-index: -1;            /* over the hub's background, under everything in it */
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: hub-from .45s forwards;
+}
+
+@keyframes hub-from {
+  to { opacity: 0; }
+}
+
+.hub.hubSwitching {
+  transition: none;
+}
+
 .hubInner {
   display: flex;
   flex-direction: column;
@@ -1304,11 +1325,13 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   mask-image: linear-gradient(90deg, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
-.hubThemes, .hubClose, .hubGroupName, .hubUnlock {
+/* while the theme changes, everything but the logo is faded out: whole groups,
+   so a theme's own opacity for something in them can't bring it back */
+.hubGroup, .hubUnlock, .hubClose {
   transition: opacity .25s;
 }
 
-.hubFaded .hubThemes, .hubFaded .hubClose, .hubFaded .hubGroupName, .hubFaded .hubUnlock {
+.hub.hubFaded .hubGroup, .hub.hubFaded .hubUnlock, .hub.hubFaded .hubClose {
   opacity: 0;
 }
 
