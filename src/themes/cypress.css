@@ -1,0 +1,614 @@
+/* cypress grove: after the cover of glaive's EP. A flash photo at night under a
+   green street sign, a head shaken into a blur, the sweater below it printed
+   with tattoo-flash daggers, claws, chains and hands and "something is wrong".
+   Three voices: the street (the name on a real road sign, in road lettering),
+   the print (the sweater's motifs, lifted from photos of it, worn into the
+   night behind everything; reading text in its plain sans) and a teenager's
+   hand (menu, headings and notes scrawled in pen; a dagger from the print
+   stabbing the current page). Everything typed is lowercase; the sign and the
+   print keep their capitals, as found.
+   Everything is scoped to :root[data-theme="cypress"]; the default theme is untouched.
+   Fonts (Barlow Condensed, close to the narrow US road lettering on the
+   cover's sign, and Covered By Your Grace, a scrawl) load only when the theme
+   is on (Theme.tsx); the text is Helvetica,
+   or the nearest plain sans the system has. The print, dagger and dots are
+   made by tools/cypress-print. */
+
+:root[data-theme="cypress"] {
+  /* graded like the cover: a lifted, never-black navy night (sampled from it),
+     the sweater's warm white under the flash, the sign's deep green */
+  --cg-night: #0e1d2b;
+  --cg-card: #13222f;
+  --cg-line: #2a3c4a;
+  --cg-ink: #ddd5cd;
+  --cg-head: #f0e9e2;
+  --cg-dim: #9d958c;
+  --cg-sign: #0d5a41;
+  --cg-sign-lit: #17704f;
+  --cg-sign-hi: #6cb596;
+  --cg-stamp: #ff9445;
+  --cg-road: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --cg-hand: 'Covered By Your Grace', 'Bradley Hand', cursive;
+  --cg-text: 'Helvetica Neue', Helvetica, Arimo, Arial, sans-serif;
+  /* the photo's noise: grey-centred, laid on in overlay, so it darkens as
+     much as it lightens and the night keeps its colour */
+  --cg-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.28 0 0 .95 -.115 0 .28 0 .95 -.115 0 0 .28 .95 -.115 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* a quick pen loop around the active tag (keeps its line width when stretched) */
+  --cg-circle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M9 24C5 13 33 4 58 5c25 1 38 8 36 19-2 10-31 14-52 13C17 36 3 30 6 19 9 10 30 6 49 7' fill='none' stroke='%236cb596' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --primary: var(--cg-ink);
+  --secondary: var(--cg-sign-hi);
+  --black: var(--cg-ink);
+  --lightGray: var(--cg-line);
+  --lightPrimary: rgba(108, 181, 150, .3);
+  --pulseA: #1a2b39;
+  --pulseB: #12202d;
+  --hubBg: #0b1723;
+  color-scheme: dark;
+}
+
+/* everything lowercase (form controls don't inherit it) */
+:root[data-theme="cypress"] .App, :root[data-theme="cypress"] .hub,
+:root[data-theme="cypress"] .App button, :root[data-theme="cypress"] .App input,
+:root[data-theme="cypress"] .App select, :root[data-theme="cypress"] .App textarea,
+:root[data-theme="cypress"] .hub button, :root[data-theme="cypress"] .hub input,
+:root[data-theme="cypress"] .App input::placeholder, :root[data-theme="cypress"] .App textarea::placeholder {
+  text-transform: lowercase;
+}
+
+:root[data-theme="cypress"] body {
+  background: var(--cg-night);
+  color: var(--cg-ink);
+}
+
+/* the night, with the sweater's print worn into it: the cover's sky (sampled),
+   even, grainy, never black. One fixed layer (themeBackdrop). */
+:root[data-theme="cypress"] .themeBackdrop, :root[data-theme="cypress"] .themeBackdropFlow > div {
+  background:
+    var(--cg-grain) 0 0 / 180px,
+    linear-gradient(rgba(14, 29, 43, .915), rgba(14, 29, 43, .915)),
+    var(--cg-print) -110px -70px / 900px,
+    var(--cg-night);
+  background-blend-mode: overlay, normal, normal, normal;
+}
+
+:root[data-theme="cypress"] .themeBackdrop {
+  display: block;
+  z-index: -1;
+}
+
+:root[data-theme="cypress"] .App {
+  position: relative;
+  isolation: isolate;
+  color: var(--cg-ink);
+}
+
+@supports (-webkit-touch-callout: none) {
+  /* iOS: a page copy of the night that shows behind Safari's bars too */
+  :root[data-theme="cypress"] .themeBackdropFlow {
+    display: block;
+  }
+  :root[data-theme="cypress"] .themeBackdrop {
+    top: calc(-1 * var(--flowOver));
+    bottom: auto;
+    height: var(--flowHeight);
+    min-height: 0;
+  }
+}
+
+/* the name on a real street sign, photographed like the cover's: a long
+   street-name blade with the name centred in road lettering, seen a little from
+   the left (the far end slightly smaller, a slight tilt), matte green under the
+   flash, the light falling off towards the far end over everything (letters
+   and border too), grimy, a little soft and as grainy as the rest of the photo */
+:root[data-theme="cypress"] .header, :root[data-theme="cypress"] .mobile-header {
+  font-family: var(--cg-road);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+:root[data-theme="cypress"] .header {
+  font-size: 34px;
+}
+
+:root[data-theme="cypress"] .header a, :root[data-theme="cypress"] .mobile-header a {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  padding: .17em 1.5em .07em;
+  line-height: 1;
+  color: #dfe5de;
+  border-radius: .09em;
+  background: #1a6245;
+  box-shadow: inset 0 0 0 .045em #11503a, inset 0 0 0 .085em rgba(218, 225, 219, .92);
+  filter: blur(.25px);
+  /* turned about its near end, so that end stays where the title was */
+  transform: perspective(14em) rotateY(7deg) rotate(1.4deg);
+  transform-origin: 0 50%;
+}
+
+:root[data-theme="cypress"] .header a::before, :root[data-theme="cypress"] .mobile-header a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='80' preserveAspectRatio='none'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .035' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .02 0 0 0 0 .05 0 0 0 0 .03 1.7 0 0 0 -.92'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 100% 100%,
+    linear-gradient(90deg, rgba(3, 16, 11, .32), transparent 18% 46%, rgba(3, 16, 11, .55));
+  pointer-events: none;
+}
+
+:root[data-theme="cypress"] .header a::after, :root[data-theme="cypress"] .mobile-header a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--cg-grain) 0 0 / 180px;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+:root[data-theme="cypress"] .titleY {
+  color: inherit;
+}
+
+/* "LN", smaller, as on the cover's sign */
+:root[data-theme="cypress"] .titleText::after {
+  content: 'ln';
+  margin-left: .3em;
+  font-size: .58em;
+  letter-spacing: .04em;
+}
+
+/* the logo: the head on the cover, blurred by the shake under the flash;
+   pointing at it, it holds still and comes into focus */
+:root[data-theme="cypress"] .logo img, :root[data-theme="cypress"] .hubLogo {
+  background-color: #2C5F2D;
+  /* green disc and white lines to the sweater's white with black lines, then
+     the motion blur */
+  filter: grayscale(1) contrast(3) invert(1) sepia(.2) brightness(.9) drop-shadow(5px 0 1.5px rgba(222, 213, 202, .3)) drop-shadow(-4px 0 2px rgba(222, 213, 202, .14));
+  transition: filter .5s;
+}
+
+:root[data-theme="cypress"] .logoButton:hover img, :root[data-theme="cypress"] .logoButton:focus-visible img {
+  transform: none;
+  filter: grayscale(1) contrast(3) invert(1) sepia(.2) brightness(.9) drop-shadow(0 0 0 rgba(222, 213, 202, 0)) drop-shadow(0 0 0 rgba(222, 213, 202, 0));
+}
+
+/* text: the print's plain sans */
+:root[data-theme="cypress"] .content {
+  font-family: var(--cg-text);
+  font-weight: 400;
+  color: var(--cg-ink);
+}
+
+/* headings: scrawled */
+:root[data-theme="cypress"] .content h2, :root[data-theme="cypress"] .content h3 {
+  font-family: var(--cg-hand);
+  font-weight: 400;
+  letter-spacing: .015em;
+  color: var(--cg-head);
+}
+
+:root[data-theme="cypress"] .content h2 {
+  font-size: 2.35rem;
+  line-height: 1.1;
+}
+
+:root[data-theme="cypress"] .content h2:not(.blogTitle) {
+  rotate: -1.2deg;
+  transform-origin: 0 50%;
+}
+
+:root[data-theme="cypress"] .content h3 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+:root[data-theme="cypress"] .content a {
+  color: var(--cg-head);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--cg-sign-hi);
+  text-decoration-thickness: 2px;
+  text-underline-offset: .2em;
+  transition: color .15s;
+}
+
+:root[data-theme="cypress"] .content a:hover {
+  color: var(--cg-sign-hi);
+}
+
+/* blog titles aren't underlined links */
+:root[data-theme="cypress"] .content a.blogEntry, :root[data-theme="cypress"] .content .portalLink {
+  text-decoration: none;
+}
+
+:root[data-theme="cypress"] .content .blogTitle {
+  font-size: 1.9rem;
+  color: var(--cg-head);
+}
+
+:root[data-theme="cypress"] .content a.blogEntry:hover .blogTitle {
+  color: var(--cg-sign-hi);
+}
+
+:root[data-theme="cypress"] .blogTime, :root[data-theme="cypress"] .entryControls, :root[data-theme="cypress"] .entryCount {
+  font-family: var(--cg-text);
+  color: var(--cg-dim);
+}
+
+/* dividers: a spray of specks, like the print's */
+:root[data-theme="cypress"] .content .pageTitle {
+  border-top-color: transparent;
+  background: var(--cg-dots) left top / 240px 4px repeat-x;
+}
+
+:root[data-theme="cypress"] .content .pageTitle:first-of-type, :root[data-theme="cypress"] .content .entryControls + .pageTitle {
+  background: none;
+}
+
+:root[data-theme="cypress"] .content hr {
+  height: 4px;
+  border: 0;
+  background: var(--cg-dots) left center / 240px 4px repeat-x;
+}
+
+:root[data-theme="cypress"] .entryControls {
+  border-bottom-color: transparent;
+  background: var(--cg-dots) left bottom / 240px 4px repeat-x;
+}
+
+:root[data-theme="cypress"] .footnotes {
+  border-top: 0;
+  background: var(--cg-dots) left top / 240px 4px repeat-x;
+  color: var(--cg-ink);
+}
+
+/* pictures: lifted blacks and a soft roll-off, like the cover */
+:root[data-theme="cypress"] .content img {
+  filter: contrast(.92) saturate(.85) brightness(1.05) sepia(.08);
+}
+
+/* photos as instant photos: an off-white frame, deepest at the bottom, where
+   something is written in pen (the date on a blog cover, the caption in a
+   post); the whole print a little faded and warm with teal-ish shadows, as
+   instant film is (the #cypress-instant filter, in Theme.tsx) */
+:root[data-theme="cypress"] .portalImg, :root[data-theme="cypress"] .content p > img {
+  border-radius: 2px;
+  background: var(--cg-grain) 0 0 / 180px, linear-gradient(172deg, #ece8df, #dfdad0);
+  background-blend-mode: soft-light, normal;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 12px 24px -10px rgba(0, 0, 0, .75);
+  filter: url(#cypress-instant);
+}
+
+/* blog covers: the frame around the picture (and its link) */
+:root[data-theme="cypress"] .portalImg {
+  position: relative;
+  padding: 4.2% 4.2% 15%;
+}
+
+:root[data-theme="cypress"] .content .portalImg img {
+  filter: none;
+  outline: 1px solid rgba(30, 26, 20, .35);
+  outline-offset: -1px;
+}
+
+/* over the picture only (the same padding as the frame, so its content box is
+   the picture): a little darker towards the corners */
+:root[data-theme="cypress"] .portalImg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 4.2% 4.2% 15%;
+  background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(24, 16, 6, .3)) content-box;
+  pointer-events: none;
+}
+
+:root[data-theme="cypress"] .portalImg[data-date]::after, :root[data-theme="cypress"] .picCaption {
+  font-family: var(--cg-hand);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #26221d;
+  rotate: -1.5deg;
+  pointer-events: none;
+}
+
+:root[data-theme="cypress"] .portalImg[data-date]::after {
+  content: attr(data-date);
+  position: absolute;
+  left: 5.5%;
+  bottom: 0;
+  padding-bottom: 4.4%;
+}
+
+/* pictures in a post: the frame is the picture's own padding */
+:root[data-theme="cypress"] .content p > img {
+  display: block;
+  box-sizing: border-box;
+  padding: 3.6% 3.6% 12.5%;
+}
+
+/* its caption (the alt text, Page.tsx) comes right after it: pulled back up
+   onto the frame's strip, taking no room of its own (margins in % are of the
+   width, as the strip is), so text after it in the paragraph stays put */
+:root[data-theme="cypress"] .picCaption {
+  display: block;
+  height: 0;
+  margin: -9.6% 0 9.6% 4.8%;
+  white-space: nowrap;
+}
+
+/* (and its margin mustn't merge with the paragraph's, which would change the
+   space after the picture) */
+:root[data-theme="cypress"] .content p:has(> .picCaption) {
+  display: flow-root;
+}
+
+/* no ring around the picture: "read" is written on the strip instead */
+:root[data-theme="cypress"] .portalLink:hover::after,
+:root[data-theme="cypress"] .portalLink:focus-visible::after,
+:root[data-theme="cypress"] .pageTitle:has(.blogEntry:hover, .blogEntry:focus-visible) .portalLink::after {
+  box-shadow: none;
+}
+
+:root[data-theme="cypress"] .portalLink:focus-visible {
+  outline: 2px solid var(--cg-sign-hi);
+  outline-offset: 3px;
+}
+
+:root[data-theme="cypress"] .readLabel {
+  top: 100%;
+  right: 1%;
+  bottom: auto;
+  left: auto;
+  margin-top: 5.6%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #26221d;
+  font-family: var(--cg-hand);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+:root[data-theme="cypress"] .content .codeBox {
+  background-color: #0a1520 !important;
+}
+
+:root[data-theme="cypress"] .content .codeBox:hover {
+  background-color: transparent !important;
+}
+
+/* the menu, scrawled; a dagger from the print stabs at the current page */
+:root[data-theme="cypress"] .navbar {
+  font-family: var(--cg-hand);
+  font-size: 1.45rem;
+  line-height: 1.6rem;
+  letter-spacing: .02em;
+}
+
+:root[data-theme="cypress"] .navlink a {
+  color: var(--cg-dim);
+}
+
+:root[data-theme="cypress"] .navlink a:hover {
+  color: var(--cg-head);
+}
+
+:root[data-theme="cypress"] .active {
+  color: var(--cg-head) !important;
+}
+
+:root[data-theme="cypress"] .navlink a .activeDot {
+  position: relative;
+  width: 2rem;
+  height: 1rem;
+  margin-right: .35rem;
+  border-radius: 0;
+}
+
+:root[data-theme="cypress"] .navlink a .activeDot, :root[data-theme="cypress"] .navlink a.active .activeDot {
+  background-color: transparent;
+}
+
+/* a little longer than its slot: the hilt reaches a short way into the margin,
+   and the point stops short of the word */
+:root[data-theme="cypress"] .navlink a .activeDot::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: .35rem;
+  width: 2.3rem;
+  height: .95rem;
+  margin-top: -.5rem;
+  background-color: transparent;
+  -webkit-mask: var(--cg-dagger) right center / contain no-repeat;
+  mask: var(--cg-dagger) right center / contain no-repeat;
+  transform: translateX(-.4rem) rotate(6deg);
+  transform-origin: right center;
+  transition: background-color .2s, transform .2s;
+}
+
+:root[data-theme="cypress"] .navlink a:hover .activeDot::before {
+  background-color: rgba(221, 213, 205, .22);
+  transform: rotate(6deg);
+}
+
+:root[data-theme="cypress"] .navlink a.active .activeDot::before {
+  background-color: rgba(221, 213, 205, .8);
+  transform: rotate(6deg);
+}
+
+/* footer: signed in pen */
+:root[data-theme="cypress"] .copyright {
+  font-family: var(--cg-hand);
+  font-size: 1.2rem;
+  letter-spacing: .02em;
+  color: var(--cg-dim);
+}
+
+:root[data-theme="cypress"] .links svg {
+  fill: var(--cg-dim);
+}
+
+:root[data-theme="cypress"] .links a:hover svg {
+  fill: var(--cg-ink);
+}
+
+/* search, sort and tags; the chosen tags are circled in pen */
+:root[data-theme="cypress"] .entrySearch, :root[data-theme="cypress"] .entrySort {
+  background: rgba(10, 21, 32, .55);
+  border-color: var(--cg-line);
+  border-radius: 2px;
+}
+
+:root[data-theme="cypress"] .entrySearch:hover, :root[data-theme="cypress"] .entrySort:hover,
+:root[data-theme="cypress"] .entrySearch:focus-within, :root[data-theme="cypress"] .entrySort:focus-within {
+  border-color: var(--cg-sign-hi);
+}
+
+:root[data-theme="cypress"] .entrySearch input, :root[data-theme="cypress"] .entrySortValue {
+  color: var(--cg-ink);
+}
+
+:root[data-theme="cypress"] .entryTag {
+  margin: 0 -.55rem;
+  padding: .2rem .55rem;
+}
+
+:root[data-theme="cypress"] .entryTag .activeDot {
+  display: none;
+}
+
+:root[data-theme="cypress"] .entryTag.active {
+  color: var(--cg-head);
+  background: var(--cg-circle) center / 100% 100% no-repeat;
+}
+
+/* instrument bubbles */
+:root[data-theme="cypress"] .instGroup::after {
+  background: var(--cg-card);
+  color: var(--cg-ink);
+  border: 1px solid var(--cg-line);
+  border-radius: 2px;
+  font-family: var(--cg-text);
+}
+
+/* the end of the page: a little cross */
+:root[data-theme="cypress"] .pageEnd::after {
+  content: '\2020';
+  margin-left: .35em;
+  font-weight: 700;
+  color: var(--cg-sign-hi);
+}
+
+/* forms and private posts: buttons are little road signs */
+/* (.App in the selectors: outranks the lowercase rule, as signs keep capitals) */
+:root[data-theme="cypress"] .App form button, :root[data-theme="cypress"] .App .unlockButton {
+  background-color: var(--cg-sign);
+  color: #eef2ec;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px var(--cg-sign), inset 0 0 0 3.5px rgba(236, 242, 236, .85);
+  font-family: var(--cg-road);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+}
+
+:root[data-theme="cypress"] form button:hover, :root[data-theme="cypress"] .unlockButton:hover,
+:root[data-theme="cypress"] .unlockButton:focus-visible {
+  background-color: var(--cg-sign-lit);
+  box-shadow: inset 0 0 0 2px var(--cg-sign-lit), inset 0 0 0 3.5px rgba(236, 242, 236, .85);
+}
+
+:root[data-theme="cypress"] form textarea, :root[data-theme="cypress"] form input {
+  background: rgba(10, 21, 32, .55);
+  color: var(--cg-ink);
+  border-radius: 2px;
+  font-family: var(--cg-text);
+}
+
+:root[data-theme="cypress"] .lockedEntry .blogTitle {
+  color: var(--cg-dim);
+}
+
+/* the hub: the same night and print, cards as dark prints */
+:root[data-theme="cypress"] .hub {
+  background-image: var(--cg-grain), linear-gradient(rgba(11, 23, 35, .88), rgba(11, 23, 35, .88)), var(--cg-print);
+  background-size: 180px, auto, 900px;
+  background-position: 0 0, 0 0, -110px -70px;
+  background-blend-mode: overlay, normal, normal;
+  color: var(--cg-ink);
+  font-family: var(--cg-text);
+}
+
+:root[data-theme="cypress"] .hubGroupName {
+  font-family: var(--cg-hand);
+  font-weight: 400;
+  font-size: 1.15rem;
+  letter-spacing: .05em;
+  text-transform: lowercase;
+  color: var(--cg-dim);
+}
+
+:root[data-theme="cypress"] .hubLogo {
+  box-shadow: none;
+}
+
+:root[data-theme="cypress"] .hubTheme[aria-pressed="true"] .hubName {
+  text-decoration-color: var(--cg-sign-hi);
+}
+
+:root[data-theme="cypress"] .hubPreview {
+  border-radius: 1px;
+}
+
+:root[data-theme="cypress"] ::selection {
+  background: var(--lightPrimary);
+  color: var(--cg-head);
+}
+
+/* link icons: white, sign green on hover */
+:root[data-theme="cypress"] .content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg)) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ddd5cd' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5'/%3E%3Cpath d='M19 5l-8 8'/%3E%3Cpath d='M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4'/%3E%3C/svg%3E"); }
+:root[data-theme="cypress"] .content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg)):hover { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236cb596' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5'/%3E%3Cpath d='M19 5l-8 8'/%3E%3Cpath d='M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4'/%3E%3C/svg%3E"); }
+:root[data-theme="cypress"] .obEmail { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ddd5cd' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+:root[data-theme="cypress"] .obEmail:hover, :root[data-theme="cypress"] .obEmail:focus-visible { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236cb596' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+:root[data-theme="cypress"] .obEmail.copied { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236cb596' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+
+@media (max-width: 768px) {
+  :root[data-theme="cypress"] .mobile-header {
+    font-size: 25px !important;
+    margin-bottom: .75rem;
+  }
+  /* (the header is a fixed-height flex row: don't stretch the sign) */
+  :root[data-theme="cypress"] .mobile-header a {
+    align-self: flex-start;
+  }
+  /* the dagger lies under the current page's word */
+  :root[data-theme="cypress"] .navbar {
+    font-size: 1.35rem;
+  }
+  :root[data-theme="cypress"] .navlink a {
+    font-size: inherit;
+  }
+  :root[data-theme="cypress"] .navlink a .activeDot {
+    width: 100%;
+    height: .9rem;
+    margin: .15rem 0 0;
+  }
+  :root[data-theme="cypress"] .navlink a .activeDot::before {
+    right: auto;
+    left: 50%;
+    width: 2.1rem;
+    height: .9rem;
+    margin: -.45rem 0 0 -1.05rem;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+  :root[data-theme="cypress"] .navlink a .activeDot::before, :root[data-theme="cypress"] .navlink a:hover .activeDot::before,
+  :root[data-theme="cypress"] .navlink a.active .activeDot::before {
+    transform: none;
+  }
+}

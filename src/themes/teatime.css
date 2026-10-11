@@ -498,24 +498,6 @@
   box-shadow: none;
 }
 
-:root[data-theme="teatime"] .hubTheme {
-  background: var(--tt-paper);
-  color: var(--black);
-  border: 2px solid var(--tt-cream);
-  border-radius: 14px;
-  box-shadow: 4px 4px 0 var(--tt-lavender);
-}
-
-:root[data-theme="teatime"] .hubTheme:hover, :root[data-theme="teatime"] .hubTheme:focus-visible {
-  border-color: var(--tt-cream);
-  box-shadow: 4px 7px 0 var(--tt-lavender);
-}
-
-:root[data-theme="teatime"] .hubTheme[aria-pressed="true"] {
-  border-color: var(--tt-yellow);
-  box-shadow: 0 0 0 3px var(--tt-yellow), 4px 4px 0 3px var(--tt-lavender);
-}
-
 :root[data-theme="teatime"] .hubPreview {
   border-radius: 9px;
 }
@@ -524,32 +506,11 @@
   font-family: var(--tt-pixel);
   font-weight: normal;
   color: var(--black);
+  opacity: .85;
 }
 
 :root[data-theme="teatime"] .hubUnlock {
   font-weight: 700;
-}
-
-:root[data-theme="teatime"] .hubUnlock input {
-  border: 2px solid var(--tt-cream);
-  background: var(--tt-paper);
-  color: var(--black);
-  box-shadow: 3px 3px 0 var(--tt-lavender);
-}
-
-:root[data-theme="teatime"] .hubUnlock input:focus {
-  outline-color: var(--tt-yellow);
-}
-
-:root[data-theme="teatime"] .hubUnlockButton {
-  border: 2px solid var(--tt-cream);
-  background: var(--tt-cream);
-  color: var(--black);
-  box-shadow: 3px 3px 0 var(--tt-lavender);
-}
-
-:root[data-theme="teatime"] .hubUnlockButton:hover, :root[data-theme="teatime"] .hubUnlockButton:focus-visible {
-  background: #fff;
 }
 
 /* private posts: a lavender lock; the unlock button is a link, so link blue */

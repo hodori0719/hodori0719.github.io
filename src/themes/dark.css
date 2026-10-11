@@ -51,26 +51,9 @@
   background: rgba(0, 0, 0, .75);
 }
 
-/* the hub's cards */
-:root[data-theme="dark"] .hubTheme {
-  border-color: #2e353d;
-  background: #1b2026;
-  color: var(--black);
-}
-
-:root[data-theme="dark"] .hubTheme[aria-pressed="true"] {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary);
-}
-
-:root[data-theme="dark"] .hubUnlock input {
-  border-color: #2e353d;
-  background: #1b2026;
-  color: var(--black);
-}
-
-:root[data-theme="dark"] .hubUnlock input:focus {
-  outline-color: var(--primary);
+/* the hub: the current theme underlined in green */
+:root[data-theme="dark"] .hubTheme[aria-pressed="true"] .hubName {
+  text-decoration-color: var(--primary);
 }
 
 /* link icons, recoloured for the dark page */

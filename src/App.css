@@ -153,6 +153,14 @@ a:hover {
   width: 100%;
 }
 
+/* videos written like pictures in the markdown (Page.tsx) */
+.content video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #000;
+}
+
 .content sup {
   line-height: 1;
 }
@@ -597,6 +605,11 @@ i {
 
 .portalImg img {
   display: block;
+}
+
+/* a picture's caption (its alt text, from Page.tsx): only some themes show it */
+.picCaption {
+  display: none;
 }
 
 /* the picture is the entry's second link: hovering or focusing either the title
@@ -1194,6 +1207,7 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   padding:
     calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px))
     calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+  overflow-x: hidden;
   overflow-y: auto;
   background-color: var(--hubBg);
   color: #fff;
@@ -1205,19 +1219,22 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
-  max-width: 40rem;
+  gap: 1.6rem;
+  /* a set width, so whether a row of themes fits doesn't depend on the rows */
+  width: min(40rem, 100%);
   /* centred when it fits, scrollable from the top when it doesn't. Every
      line in it has a fixed height, so it's the same height in every theme
      (whatever their fonts) and the logo stays put when the theme changes. */
   margin: auto;
 }
 
+/* a row of themes (light, then dark) under a small label */
 .hubGroup {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .5rem;
+  gap: .6rem;
 }
 
 .hubGroupName {
@@ -1225,11 +1242,8 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   line-height: 1rem;
   margin: 0;
   font: inherit;
-  font-size: .75rem;
-  font-weight: bold;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  opacity: .75;
+  font-size: .8rem;
+  opacity: .6;
 }
 
 .hub:focus {
@@ -1259,14 +1273,35 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   to { transform: rotate(360deg); }
 }
 
+/* the row reaches the screen's edges, so a row that doesn't fit scrolls under
+   them; Theme.tsx then repeats its tiles so it scrolls round (.hubLoop) */
 .hubThemes {
+  align-self: stretch;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 1rem;
-  margin: 0;
-  padding: 0;
+  margin: 0 calc(-1.5rem - env(safe-area-inset-right, 0px)) 0 calc(-1.5rem - env(safe-area-inset-left, 0px));
+  /* room for a tile's lift and focus ring */
+  padding: .3rem 0 .2rem;
   list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.hubThemes::-webkit-scrollbar {
+  display: none;
+}
+
+.hubThemes > li {
+  flex: none;
+  scroll-snap-align: center;
+}
+
+.hubLoop {
+  justify-content: flex-start;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
 .hubThemes, .hubClose, .hubGroupName, .hubUnlock {
@@ -1277,117 +1312,119 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   opacity: 0;
 }
 
+/* a theme: its preview, tall, with its name under it (the current one's
+   underlined) */
 .hubTheme {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: .4rem .75rem;
-  width: 9.5rem;
-  padding: .45rem .45rem .5rem;
-  /* fixed outer height, whatever a theme's border (see .hubInner) */
-  box-sizing: border-box;
-  height: calc(6.85rem + 2px);
-  border: 1px solid #dddddd;
-  border-radius: .6rem;
-  background: #fff;
-  color: #111827;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  width: 7.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font: inherit;
-  font-size: .9rem;
+  font-size: .85rem;
   text-align: left;
   cursor: pointer;
-  transition: border-color .2s, transform .2s, box-shadow .2s;
 }
 
-.hubTheme:hover, .hubTheme:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
+.hubTheme:focus {
   outline: none;
 }
 
-.hubTheme[aria-pressed="true"] {
-  border-color: #79ae2e;
-  box-shadow: 0 0 0 3px #87c530;
+.hubPreview {
+  display: block;
+  height: 9rem;
+  border-radius: .45rem;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+  transition: transform .2s, box-shadow .2s;
 }
 
-.hubPreview {
-  grid-column: 1 / -1;
-  height: 4.25rem;
-  border-radius: .35rem;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+.hubTheme:hover .hubPreview {
+  transform: translateY(-3px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), 0 8px 18px rgba(0, 0, 0, .25);
+}
+
+.hubTheme:focus-visible .hubPreview {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 .hubName {
   height: 1.25rem;
   line-height: 1.25rem;
-  overflow: hidden;
   white-space: nowrap;
-  font-weight: bold;
+  opacity: .75;
+  text-decoration: underline 1.5px transparent;
+  text-underline-offset: .3em;
+  transition: opacity .2s, text-decoration-color .2s;
 }
 
-/* the answer that unlocks private posts */
+.hubTheme:hover .hubName {
+  opacity: 1;
+}
+
+.hubTheme[aria-pressed="true"] .hubName {
+  opacity: 1;
+  text-decoration-color: currentColor;
+}
+
+/* the answer that unlocks private posts, all on one line */
 .hubUnlock {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: .5rem .6rem;
-  font-size: .9rem;
+  gap: .6rem;
+  height: 2rem;
+  font-size: .85rem;
+  white-space: nowrap;
 }
 
-.hubHint {
-  width: 100%;
-  height: 1.3rem;
+.hubHint, .hubUnlockStatus {
   line-height: 1.3rem;
-  text-align: center;
   opacity: .85;
 }
 
 .hubUnlock input {
-  width: 7rem;
-  margin: 0;
-  padding: .35rem .7rem;
-  border: 1px solid rgba(255, 255, 255, .5);
-  border-radius: 9999px;
-  background: #fff;
-  color: #111827;
-  font: inherit;
-  height: 2rem;
   box-sizing: border-box;
+  width: 4.5rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0 .25rem;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   line-height: 1.2rem;
   text-align: center;
 }
 
 .hubUnlock input:focus {
-  outline: 2px solid #87c530;
-  outline-offset: 1px;
+  outline: none;
+  border-bottom-width: 2px;
 }
 
 .hubUnlockButton {
-  height: 2rem;
-  box-sizing: border-box;
-  padding: .35rem .9rem;
-  border: 1px solid currentColor;
-  border-radius: 9999px;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
   background: none;
   color: inherit;
   font: inherit;
   line-height: 1.2rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .25em;
   cursor: pointer;
 }
 
 .hubUnlockButton:hover, .hubUnlockButton:focus-visible {
-  background: rgba(255, 255, 255, .15);
   outline: none;
-}
-
-.hubUnlockStatus {
-  height: 1.3rem;
-  line-height: 1.3rem;
-}
-
-.hubUnlock .hubUnlockStatus:last-child {
-  width: 100%;
-  text-align: center;
+  text-decoration-thickness: 2px;
 }
 
 .hubWrong input {
@@ -1399,28 +1436,46 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   40%, 80% { transform: translateX(4px); }
 }
 
+/* close: an × in the top corner (Escape and tapping outside also close) */
 .hubClose {
-  height: 1.9rem;
-  line-height: 1.3rem;
-  padding: .3rem .9rem;
+  position: fixed;
+  top: calc(.6rem + env(safe-area-inset-top, 0px));
+  right: calc(.6rem + env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 0;
   border-radius: 9999px;
   background: none;
   color: inherit;
-  font: inherit;
-  font-size: .875rem;
   opacity: .7;
   cursor: pointer;
 }
 
+.hubClose svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
 .hubClose:hover, .hubClose:focus-visible {
   opacity: 1;
-  text-decoration: underline;
+  outline: none;
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hubSwitching .hubLogoWrap, .hubWrong input {
     animation: none;
+  }
+  .hubPreview {
+    transition: none;
   }
 }
 

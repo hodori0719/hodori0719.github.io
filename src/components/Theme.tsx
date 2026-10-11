@@ -42,6 +42,21 @@ export const THEMES = {
         // Shirakawa-go from the Ogimachi Joseki observatory, by Jason Ortego (CC0, Wikimedia Commons)
         vars: { '--hg-photo': `url("${process.env.PUBLIC_URL}/assets/hinamizawa.jpg")` },
     },
+    cypress: {
+        name: 'Cypress Grove',
+        mode: 'Dark',
+        themeColor: '#0e1d2b',
+        // a street sign on its post, in the night with the print
+        preview: `linear-gradient(#105b41, #105b41) 50% 38% / 54% 19% no-repeat, linear-gradient(#e8eee8, #e8eee8) 50% 38% / 57.5% 25% no-repeat, linear-gradient(#0b4a35, #0b4a35) 50% 38% / 60% 29% no-repeat, linear-gradient(90deg, #39434a, #9aa5ac 45%, #39434a) 50% 100% / 3.5% 50% no-repeat, linear-gradient(rgba(14, 28, 41, .8), rgba(14, 28, 41, .8)), url("${process.env.PUBLIC_URL}/assets/cypress-print.png") -60px -40px / 380px, #0e1c29`,
+        fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Covered+By+Your+Grace&display=swap',
+        // the sweater's print, the dagger and the specks, lifted from photos of the
+        // sweater (tools/cypress-print)
+        vars: {
+            '--cg-print': `url("${process.env.PUBLIC_URL}/assets/cypress-print.png")`,
+            '--cg-dagger': `url("${process.env.PUBLIC_URL}/assets/cypress-dagger.png")`,
+            '--cg-dots': `url("${process.env.PUBLIC_URL}/assets/cypress-dots.png")`,
+        },
+    },
     teatime: {
         name: 'Tea Time',
         mode: 'Light',
@@ -97,6 +112,8 @@ type Edge = 'Top' | 'Bottom';
 const EDGES: Edge[] = ['Top', 'Bottom'];
 const HubContext = React.createContext<(from: HTMLElement, keyboard: boolean, focus: HubFocus) => void>(() => {});
 const MODES = ['Light', 'Dark'] as const;
+// the hub's rows, made once (a row restarts its scrolling when its list changes)
+const ROWS = MODES.map(mode => ({ mode, ids: THEME_IDS.filter(id => config(id).mode === mode) }));
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -114,6 +131,95 @@ function easeTimeAt(progress: number) {
     return bezier(.7, .3, lo);
 }
 
+
+// A row of themes in the hub. When they don't all fit across (on a phone, say),
+// the row scrolls sideways and round and round: the tiles are repeated
+// (LOOP_COPIES times; only the middle copy is reachable by keyboard or screen
+// reader) and, whenever the scrolling settles, it's moved back to the middle
+// copy by whole sets, which looks the same.
+const LOOP_COPIES = 7;
+const HubRow = ({ ids, current, onChoose }: { ids: Theme[], current: Theme, onChoose: (id: Theme) => void }) => {
+    const track = React.useRef<HTMLUListElement>(null);
+    const [loop, setLoop] = React.useState(false);
+
+    // do the tiles fit? (measured from the first set, whether or not it repeats)
+    React.useLayoutEffect(() => {
+        const el = track.current;
+        if (!el) return;
+        const check = () => {
+            const first = el.children[0] as HTMLElement | undefined;
+            const last = el.children[ids.length - 1] as HTMLElement | undefined;
+            if (first && last) setLoop(last.offsetLeft + last.offsetWidth - first.offsetLeft > el.clientWidth);
+        };
+        check();
+        const resize = new ResizeObserver(check);
+        resize.observe(el);
+        return () => resize.disconnect();
+    }, [ids]);
+
+    // the distance from one copy of the set to the next
+    const period = (el: HTMLElement) => (el.children[ids.length] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft;
+
+    // starting to loop: show the middle copy, with the current theme (if it's in
+    // this row) in the middle
+    React.useLayoutEffect(() => {
+        const el = track.current;
+        if (!el || !loop) return;
+        const middle = Math.floor(LOOP_COPIES / 2) * ids.length;
+        const tile = el.children[middle + Math.max(0, ids.indexOf(current))] as HTMLElement;
+        el.scrollLeft = tile.offsetLeft + tile.offsetWidth / 2 - el.clientWidth / 2;
+    }, [loop]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // and keep it near the middle copy
+    React.useEffect(() => {
+        const el = track.current;
+        if (!el || !loop) return;
+        let timer: ReturnType<typeof setTimeout>;
+        let touching = false;           // never under a finger that's still on it
+        const recentre = () => {
+            if (touching) return;
+            const p = period(el);
+            const middleStart = (el.children[0] as HTMLElement).offsetLeft + Math.floor(LOOP_COPIES / 2) * p;
+            const sets = Math.round((el.scrollLeft + el.clientWidth / 2 - middleStart - p / 2) / p);
+            if (sets) el.scrollLeft -= sets * p;
+        };
+        const onScroll = () => { clearTimeout(timer); timer = setTimeout(recentre, 150); };
+        const onTouchStart = () => { touching = true; };
+        const onTouchEnd = () => { touching = false; onScroll(); };
+        el.addEventListener('scroll', onScroll, { passive: true });
+        el.addEventListener('touchstart', onTouchStart, { passive: true });
+        el.addEventListener('touchend', onTouchEnd, { passive: true });
+        el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+        return () => {
+            el.removeEventListener('scroll', onScroll);
+            el.removeEventListener('touchstart', onTouchStart);
+            el.removeEventListener('touchend', onTouchEnd);
+            el.removeEventListener('touchcancel', onTouchEnd);
+            clearTimeout(timer);
+        };
+    }, [loop, ids]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const copies = loop ? LOOP_COPIES : 1;
+    const real = Math.floor(copies / 2);
+    return (
+        <ul className={'hubThemes' + (loop ? ' hubLoop' : '')} ref={track}>
+            {Array.from({ length: copies }, (_, copy) => ids.map(id => (
+                <li key={copy + id} aria-hidden={copy === real ? undefined : true}>
+                    <button
+                        type='button'
+                        className='hubTheme'
+                        tabIndex={copy === real ? undefined : -1}
+                        aria-pressed={id === current}
+                        onClick={() => onChoose(id)}
+                    >
+                        <span className='hubPreview' aria-hidden='true' style={{ background: config(id).preview }} />
+                        <span className='hubName'>{config(id).name}</span>
+                    </button>
+                </li>
+            )))}
+        </ul>
+    );
+};
 
 export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [open, setOpen] = React.useState(false);
@@ -218,7 +324,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         scheduleEdges(true, duration);
         const field = el.querySelector<HTMLInputElement>('.hubUnlock input');
         if (focusOn.current === 'unlock' && field) field.focus({ preventScroll: true });
-        else if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]')?.focus();
+        else if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]:not([tabindex="-1"])')?.focus();
         else el.focus({ preventScroll: true });
     }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -304,7 +410,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const onKey = (e: React.KeyboardEvent) => {
         if (e.key === 'Escape') { e.preventDefault(); if (!busy.current) hide(); return; }
         if (e.key !== 'Tab') return;
-        const items = Array.from(hub.current?.querySelectorAll<HTMLElement>('button, input') || []);
+        const items = Array.from(hub.current?.querySelectorAll<HTMLElement>('button:not([tabindex="-1"]), input') || []);
         const first = items[0], last = items[items.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -337,19 +443,10 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
                         <span className='hubLogoWrap'>
                             <img className='hubLogo' src={logo} alt='' style={{ animationDelay: `${spinDelay}ms` }} />
                         </span>
-                        {MODES.map(mode => (
+                        {ROWS.map(({ mode, ids }) => (
                             <section className='hubGroup' key={mode} aria-label={`${mode} themes`}>
                                 <h2 className='hubGroupName'>{mode}</h2>
-                                <ul className='hubThemes'>
-                                    {THEME_IDS.filter(id => config(id).mode === mode).map(id => (
-                                        <li key={id}>
-                                            <button type='button' className='hubTheme' aria-pressed={id === theme} onClick={() => choose(id)}>
-                                                <span className='hubPreview' aria-hidden='true' style={{ background: config(id).preview }} />
-                                                <span className='hubName'>{config(id).name}</span>
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
+                                <HubRow ids={ids} current={theme} onChoose={choose} />
                             </section>
                         ))}
                         {PRIVATE_ENABLED && <div className={'hubUnlock' + (answerState === 'wrong' ? ' hubWrong' : '')}>
@@ -375,8 +472,10 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
                                     </>
                                     : <span className='hubUnlockStatus'>Private posts can only be unlocked over https.</span>}
                         </div>}
-                        <button type='button' className='hubClose' onClick={() => { if (!busy.current) hide(); }}>Close</button>
                     </div>
+                    <button type='button' className='hubClose' aria-label='Close' onClick={() => { if (!busy.current) hide(); }}>
+                        <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 6l12 12M18 6L6 18' /></svg>
+                    </button>
                 </div>,
                 document.body,
             )}
@@ -426,6 +525,16 @@ export const ThemeFilters = () => (
         <filter id='higurashi-melt' x='-5%' y='-10%' width='110%' height='120%' colorInterpolationFilters='sRGB'>
             <feTurbulence type='fractalNoise' baseFrequency='0.018 0.11' numOctaves='2' seed='4' result='ripple' />
             <feDisplacementMap in='SourceGraphic' in2='ripple' scale='3.5' xChannelSelector='R' yChannelSelector='G' />
+        </filter>
+        {/* cypress grove's instant photos: lifted, teal-ish shadows, warm creamy
+            highlights, a little less colour */}
+        <filter id='cypress-instant' colorInterpolationFilters='sRGB'>
+            <feColorMatrix type='saturate' values='.82' />
+            <feComponentTransfer>
+                <feFuncR type='table' tableValues='.09 .5 .97' />
+                <feFuncG type='table' tableValues='.12 .5 .95' />
+                <feFuncB type='table' tableValues='.15 .46 .9' />
+            </feComponentTransfer>
         </filter>
     </svg>
 );

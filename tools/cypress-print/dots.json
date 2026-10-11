@@ -1,0 +1,19 @@
+{
+  "w": 480,
+  "h": 8,
+  "seed": 5,
+  "out": "../../public/assets/cypress-dots.png",
+  "ink": [
+    255,
+    255,
+    255
+  ],
+  "gray": true,
+  "specks": {
+    "count": 130,
+    "clusters": 0,
+    "rmin": 0.55,
+    "rmax": 1.35,
+    "alpha": 0.5
+  }
+}

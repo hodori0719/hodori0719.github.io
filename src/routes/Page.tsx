@@ -116,6 +116,22 @@ const Page = ({ pagetitles, markdown, text, title } : { pagetitles?: BlogTitle[]
                                 return <a {...rest} className={className} href={href}>{text}</a>
                             }
                             return <Link to={href}>{children}</Link>
+                        },
+                        // a picture's alt text again, as a caption a theme can show
+                        // under it (hidden otherwise); a sibling, not a wrapper, so
+                        // the picture stays a direct child of its paragraph
+                        img(props) {
+                            const {node, ...rest} = props
+                            // a video written like a picture (![alt](clip.mp4)) plays as one;
+                            // the #t asks browsers (iOS Safari especially) to show its first
+                            // frame before it's played, rather than a black box
+                            if (/\.(mp4|m4v|mov|webm)$/i.test(props.src || '')) {
+                                return <video src={`${props.src}#t=0.1`} title={props.title} aria-label={props.alt} controls playsInline preload='metadata'/>
+                            }
+                            return <>
+                                <img {...rest} alt={props.alt}/>
+                                {props.alt && <span className='picCaption' aria-hidden='true'>{props.alt}</span>}
+                            </>
                         }
                     }}
                 />

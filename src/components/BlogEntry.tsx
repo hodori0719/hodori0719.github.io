@@ -10,6 +10,15 @@ export const LockIcon = () => (
     </svg>
 );
 
+// The date as it would be written on a photo (3/15/26), for themes that write it
+// on the picture; undefined if the date isn't like "Mar 15, 2026".
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function shortDate(date?: string) {
+    const m = date?.match(/^([a-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})$/i);
+    const month = m ? MONTHS.indexOf(m[1].toLowerCase()) + 1 : 0;
+    return m && month ? `${month}/${m[2]}/${m[3].slice(2)}` : undefined;
+}
+
 // In a list, the title and picture link to the post. As a post's own header
 // (`header`), the same layout is shown without links or the "Read" hover.
 const BlogEntry = ({props, header = false} : {props : BlogTitle, header?: boolean}) => {
@@ -29,7 +38,7 @@ const BlogEntry = ({props, header = false} : {props : BlogTitle, header?: boolea
             <div className='metadata'>
                 {props.tech && <Devicons devicons={props.tech} gh={props.gh}/>}
                 {props.imgSrc &&
-                    <div className='portalImg'>
+                    <div className='portalImg' data-date={shortDate(props.date)}>
                         {header
                             ? <img src={props.imgSrc} alt=""></img>
                             : <Link to={link} className='portalLink' aria-label={`Read ${props.title}`}>
