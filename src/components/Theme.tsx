@@ -148,6 +148,22 @@ function easeTimeAt(progress: number) {
     return bezier(.7, .3, lo);
 }
 
+// CSS `ease` (the theme crossfade's, .hubFrom): how far along it is a fraction
+// `t` of the way through
+function ease(t: number) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (bezier(.25, .25, mid) < t) lo = mid; else hi = mid;
+    }
+    return bezier(.1, 1, lo);
+}
+
+// iOS Safari shows a fresh strip's colour in its bar about two frames after
+// the strip appears (measured on an iPhone, recording its screen; a
+// transparent one, handing the bar back to the page, shows at once)
+const BAR_LAG = 33;
+
 
 // A row of themes in the hub. When they don't all fit across (on a phone, say),
 // the row scrolls sideways and round and round: the tiles are repeated
@@ -251,6 +267,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [edgeColor, setEdgeColor] = React.useState<Record<Edge, string | null>>({ Top: null, Bottom: null });
     const [edgeKey, setEdgeKey] = React.useState<Record<Edge, number>>({ Top: 0, Bottom: 0 });
     const edgeTimers = React.useRef<ReturnType<typeof setTimeout>[]>([]);
+    const edgeFrame = React.useRef(0);
     // a theme's spinning logo (3.6s a turn) is phased to the page clock, fixed
     // once per copy of the hub, so a fresh copy carries on at the same angle
     const spinDelay = React.useMemo(() => -(performance.now() % 3600), [hubKey, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -267,30 +284,66 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     // elements at those edges, or at the very top of a page from the page's
     // background, none of which know about the hub (it's cut off at the bars).
     // While the hub covers an edge, paint that bar with the hub's colour
-    // (--hubBg); `false` hands it back to the theme. The page's background is
+    // (--hubBg); null hands it back to the theme. The page's background is
     // tinted only there: elsewhere it would just show around the hub as it
     // wipes in and out, behind the page.
-    const tintEdge = (edge: Edge, on: boolean) => {
-        const root = document.documentElement;
+    const paintEdge = (edge: Edge, color: string | null) => {
         // off is a fresh transparent strip, not none: see hide()
-        const color = on ? getComputedStyle(root).getPropertyValue('--hubBg').trim() : 'transparent';
-        setEdgeColor(c => ({ ...c, [edge]: color }));
+        setEdgeColor(c => ({ ...c, [edge]: color ?? 'transparent' }));
         setEdgeKey(k => ({ ...k, [edge]: k[edge] + 1 }));
         if (edge !== 'Top') return;
-        const meta = document.querySelector('meta[name="theme-color"]');
-        if (on) {
-            if (IOS) {
-                root.style.backgroundColor = color;
-                document.body.style.backgroundColor = color;
-            }
-            meta?.setAttribute('content', color);
-        } else {
+        const root = document.documentElement;
+        if (color && IOS) {
+            root.style.backgroundColor = color;
+            document.body.style.backgroundColor = color;
+        } else if (!color) {
             root.style.removeProperty('background-color');
             document.body.style.removeProperty('background-color');
-            meta?.setAttribute('content', config((root.dataset.theme as Theme | undefined) ?? 'default').themeColor);
         }
     };
-    const clearEdgeTimers = () => { edgeTimers.current.forEach(clearTimeout); edgeTimers.current = []; };
+    // ...in the hub's colour, and the browser's theme-color with it
+    const tintEdge = (edge: Edge, on: boolean) => {
+        const root = document.documentElement;
+        const color = on ? getComputedStyle(root).getPropertyValue('--hubBg').trim() : null;
+        paintEdge(edge, color);
+        if (edge === 'Top') {
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
+                color ?? config((root.dataset.theme as Theme | undefined) ?? 'default').themeColor);
+        }
+    };
+    // While the hub crossfades to another theme (.hubFrom fading out), the bars
+    // go with it: every frame, fresh strips in the colour (from the hub's old
+    // colour to its new one) the crossfade will have reached by the time
+    // Safari shows them.
+    const fadeEdges = (from: number[], to: number[]) => {
+        // (elsewhere only theme-color shows it: switched at once)
+        if (!IOS) {
+            for (const edge of EDGES) tintEdge(edge, true);
+            return;
+        }
+        const frame = () => {
+            const fade = hub.current?.querySelector('.hubFrom')?.getAnimations()[0];
+            const time = fade?.currentTime;
+            const duration = Number(fade?.effect?.getComputedTiming().duration);
+            if (fade && time == null) {             // not started yet
+                edgeFrame.current = requestAnimationFrame(frame);
+                return;
+            }
+            const p = typeof time === 'number' && duration > 0 && from.length === 3 && to.length === 3
+                ? ease(Math.min(1, (time + BAR_LAG) / duration)) : 1;
+            flushSync(() => {
+                if (p < 1) for (const edge of EDGES) paintEdge(edge, `rgb(${from.map((v, i) => Math.round(v + (to[i] - v) * p)).join(', ')})`);
+                else for (const edge of EDGES) tintEdge(edge, true);
+            });
+            if (p < 1) edgeFrame.current = requestAnimationFrame(frame);
+        };
+        edgeFrame.current = requestAnimationFrame(frame);
+    };
+    const clearEdgeTimers = () => {
+        edgeTimers.current.forEach(clearTimeout);
+        edgeTimers.current = [];
+        cancelAnimationFrame(edgeFrame.current);
+    };
 
     // the circle: centred on the button that opened the hub, full size covers
     // the hub; measured in the hub's own box
@@ -316,7 +369,9 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         for (const edge of EDGES) {
             const share = Math.min(1, reach[edge] / r);
             const at = duration * easeTimeAt(opening ? share : 1 - share);
-            edgeTimers.current.push(setTimeout(() => tintEdge(edge, opening), at));
+            // (a colour early by Safari's lag, so the bar shows it right then;
+            // handing a bar back to the page shows at once)
+            edgeTimers.current.push(setTimeout(() => tintEdge(edge, opening), Math.max(0, at - (opening ? BAR_LAG : 0))));
         }
     };
 
@@ -400,15 +455,15 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         // fades out (.hubFrom). It's in place before the theme changes, so the
         // new background never shows on its own first.
         const el = hub.current;
+        const colorOf = () => (el ? getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || [] : []).slice(0, 3).map(Number);
+        const from = colorOf();
         if (el && !reducedMotion()) flushSync(() => setFadeFrom(hubBackdrop(el)));
         applyTheme(id);
         setTheme(id);
         try { localStorage.setItem(STORAGE_KEY, id); } catch { /* still switches for this visit */ }
-        // and so do the browser's bars: they can only switch at once, so at the
-        // middle of the hub's crossfade, allowing for Safari taking about 100ms
-        // to repaint them
+        // and so do the browser's bars, in step with it
         clearEdgeTimers();
-        edgeTimers.current.push(setTimeout(() => { for (const edge of EDGES) tintEdge(edge, true); }, reducedMotion() ? 0 : 100));
+        fadeEdges(from, colorOf());
         await sleep(reducedMotion() ? 0 : 620);
         setSwitching(false);
         // iOS Safari samples a full-screen layer's colour for its edges when the
