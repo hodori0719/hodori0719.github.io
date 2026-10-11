@@ -1341,6 +1341,9 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
 .hubTheme {
   display: flex;
   flex-direction: column;
+  /* (Safari's own style for buttons is flex-start, which shrinks the
+     preview, empty, to nothing) */
+  align-items: stretch;
   gap: .5rem;
   width: 7.25rem;
   margin: 0;
@@ -1381,7 +1384,10 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   line-height: 1.25rem;
   white-space: nowrap;
   opacity: .75;
-  text-decoration: underline 1.5px transparent;
+  /* (longhands: Safari drops the shorthand with a thickness in it) */
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: transparent;
   text-underline-offset: .3em;
   transition: opacity .2s, text-decoration-color .2s;
 }
