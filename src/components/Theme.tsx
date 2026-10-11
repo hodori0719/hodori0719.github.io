@@ -114,7 +114,6 @@ function easeTimeAt(progress: number) {
     return bezier(.7, .3, lo);
 }
 
-const scrollToY = (top: number) => window.scrollTo({ top, left: 0, behavior: 'instant' as ScrollBehavior });
 
 export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const [open, setOpen] = React.useState(false);
@@ -147,7 +146,8 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     // (--hubBg); `false` hands it back to the theme.
     const tintEdge = (edge: Edge, on: boolean) => {
         const root = document.documentElement;
-        const color = on ? getComputedStyle(root).getPropertyValue('--hubBg').trim() : null;
+        // off is a fresh transparent strip, not none: see hide()
+        const color = on ? getComputedStyle(root).getPropertyValue('--hubBg').trim() : 'transparent';
         setEdgeColor(c => ({ ...c, [edge]: color }));
         setEdgeKey(k => ({ ...k, [edge]: k[edge] + 1 }));
         if (edge !== 'Top') return;
@@ -210,7 +210,11 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         if (!open || !el) return;
         document.documentElement.classList.add('hubOpen');
         const duration = reducedMotion() ? 0 : 520;
-        el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration, easing: EASE });
+        // once the hub covers the screen, the page under it is hidden: Safari's
+        // toolbar would otherwise show it through its glass (the hub, fixed,
+        // stops at the toolbar)
+        el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration, easing: EASE })
+            .finished.then(() => { if (hub.current && !busy.current) document.documentElement.classList.add('hubCovered'); }, () => {});
         scheduleEdges(true, duration);
         const field = el.querySelector<HTMLInputElement>('.hubUnlock input');
         if (focusOn.current === 'unlock' && field) field.focus({ preventScroll: true });
@@ -222,6 +226,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     React.useEffect(() => {
         if (!open) return;
         return () => {
+            document.documentElement.classList.remove('hubCovered');
             document.documentElement.style.removeProperty('background-color');
             document.body.style.removeProperty('background-color');
         };
@@ -231,6 +236,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         const el = hub.current;
         if (!el) return;
         busy.current = true;
+        document.documentElement.classList.remove('hubCovered');
         const duration = reducedMotion() ? 0 : 460;
         scheduleEdges(false, duration);
         await el.animate([{ clipPath: circle(true) }, { clipPath: circle(false) }], { duration, easing: EASE, fill: 'forwards' }).finished;
@@ -238,13 +244,12 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         clearEdgeTimers();
         for (const edge of EDGES) tintEdge(edge, false);
         document.documentElement.classList.remove('hubOpen');
-        // iOS Safari re-reads its bar colours when something appears or the page
-        // scrolls, not when the hub's colour goes away: nudge the page 1px and back
-        requestAnimationFrame(() => {
-            const y = window.scrollY;
-            scrollToY(y > 0 ? y - 1 : y + 1);
-            requestAnimationFrame(() => scrollToY(y));
-        });
+        // iOS Safari keeps the colour of a fixed element at an edge even after
+        // it's gone (and through scrolling), until a new one appears there. So
+        // the hub's strips are replaced by fresh transparent ones, which Safari
+        // treats like no strip at all (its glass over the page), and they stay.
+        setEdgeColor({ Top: 'transparent', Bottom: 'transparent' });
+        setEdgeKey(k => ({ Top: k.Top + 1, Bottom: k.Bottom + 1 }));
         setOpen(false);
         busy.current = false;
         // hand focus back to the logo only for keyboard users: after a click,

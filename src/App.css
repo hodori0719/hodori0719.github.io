@@ -88,13 +88,13 @@
 
 .themeEdgeTop {
   top: calc(-1 * var(--edgeOver));
-  height: calc(var(--edgeOver) + 4px);
+  height: var(--edgeOver);
   background-color: var(--edgeTop, transparent);
 }
 
 .themeEdgeBottom {
   bottom: calc(-1 * var(--edgeOver));
-  height: calc(var(--edgeOver) + 4px);
+  height: var(--edgeOver);
   background-color: var(--edgeBottom, transparent);
 }
 
@@ -1173,6 +1173,11 @@ form button:hover {
    is animated from Theme.tsx); themes restyle it in their own stylesheets */
 html.hubOpen {
   overflow: hidden;
+}
+
+/* the page, while the hub covers it (see Theme.tsx) */
+html.hubCovered .App, html.hubCovered .themeBackdropFlow {
+  visibility: hidden;
 }
 
 .hub {
