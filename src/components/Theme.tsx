@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import logo from '../logo.svg';
-import { usePrivate, PRIVATE_HINT, PRIVATE_ENABLED, canUnlock } from './Private';
+import { usePrivate } from './Private';
 
 // Site themes. The default look is the plain site CSS. Every other theme is:
 //   - a stylesheet in src/themes/<id>.css (imported in App.tsx) whose rules are
@@ -102,15 +102,14 @@ export function savedTheme(): Theme {
 }
 
 // The hub: the logo opens a full-screen panel that wipes out of the button in a
-// circle. It holds the themes (light ones, then dark) and the answer field that
-// unlocks private posts. Picking a theme swaps it while the screen is covered,
-// then the panel wipes back into the button, so the change happens behind a
-// stinger instead of as a sudden flash. Each theme styles the hub itself (.hub)
-// in its own stylesheet.
-type HubFocus = 'theme' | 'unlock';
+// circle. It holds the themes (light ones, then dark) and, once private posts
+// are unlocked (by their link: see Private.tsx), a way to lock them again.
+// Picking a theme swaps it while the screen is covered, then the panel wipes
+// back into the button, so the change happens behind a stinger instead of as a
+// sudden flash. Each theme styles the hub itself (.hub) in its own stylesheet.
 type Edge = 'Top' | 'Bottom';
 const EDGES: Edge[] = ['Top', 'Bottom'];
-const HubContext = React.createContext<(from: HTMLElement, keyboard: boolean, focus: HubFocus) => void>(() => {});
+const HubContext = React.createContext<(from: HTMLElement, keyboard: boolean) => void>(() => {});
 const MODES = ['Light', 'Dark'] as const;
 // the hub's rows, made once (a row restarts its scrolling when its list changes)
 const ROWS = MODES.map(mode => ({ mode, ids: THEME_IDS.filter(id => config(id).mode === mode) }));
@@ -275,10 +274,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const hub = React.useRef<HTMLDivElement>(null);
     const opener = React.useRef<HTMLElement | null>(null);
     const byKeyboard = React.useRef(false);
-    const focusOn = React.useRef<HubFocus>('theme');
-    const { posts, unlock, lock } = usePrivate();
-    const [answer, setAnswer] = React.useState('');
-    const [answerState, setAnswerState] = React.useState<'idle' | 'checking' | 'wrong' | 'right'>('idle');
+    const { posts, lock } = usePrivate();
 
     // iOS Safari colours its status bar (Top) and toolbar (Bottom) from fixed
     // elements at those edges, or at the very top of a page from the page's
@@ -375,20 +371,16 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
-    const show = React.useCallback((from: HTMLElement, keyboard: boolean, focus: HubFocus) => {
+    const show = React.useCallback((from: HTMLElement, keyboard: boolean) => {
         if (busy.current) return;
         opener.current = from;
         byKeyboard.current = keyboard;
-        focusOn.current = focus;
-        setAnswer('');
-        setAnswerState('idle');
         setFaded(false);                // (still faded if a theme was just chosen)
         setOpen(true);
     }, []);
 
-    // wipe in; from an "Unlock" button, straight to the answer field; otherwise
-    // keyboard users land on the current theme, mouse users on the hub itself
-    // (so no focus ring appears until they press Tab)
+    // wipe in; keyboard users land on the current theme, mouse users on the hub
+    // itself (so no focus ring appears until they press Tab)
     React.useLayoutEffect(() => {
         const el = hub.current;
         if (!open || !el) return;
@@ -400,9 +392,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         el.animate([{ clipPath: circle(false) }, { clipPath: circle(true) }], { duration, easing: EASE })
             .finished.then(() => { if (hub.current && !busy.current) document.documentElement.classList.add('hubCovered'); }, () => {});
         scheduleEdges(true, duration);
-        const field = el.querySelector<HTMLInputElement>('.hubUnlock input');
-        if (focusOn.current === 'unlock' && field) field.focus({ preventScroll: true });
-        else if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]:not([tabindex="-1"])')?.focus();
+        if (byKeyboard.current) el.querySelector<HTMLButtonElement>('.hubTheme[aria-pressed="true"]:not([tabindex="-1"])')?.focus();
         else el.focus({ preventScroll: true });
     }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -477,24 +467,11 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         await hide();
     };
 
-    // the right answer unlocks every private post, then the hub closes on its own
-    const submit = async () => {
-        if (busy.current || answerState === 'checking' || !answer.trim()) return;
-        setAnswerState('checking');
-        if (await unlock(answer)) {
-            setAnswerState('right');
-            await sleep(reducedMotion() ? 0 : 650);
-            await hide();
-        } else {
-            setAnswerState('wrong');
-        }
-    };
-
     // Escape closes; Tab stays inside the hub
     const onKey = (e: React.KeyboardEvent) => {
         if (e.key === 'Escape') { e.preventDefault(); if (!busy.current) hide(); return; }
         if (e.key !== 'Tab') return;
-        const items = Array.from(hub.current?.querySelectorAll<HTMLElement>('button:not([tabindex="-1"]), input') || []);
+        const items = Array.from(hub.current?.querySelectorAll<HTMLElement>('button:not([tabindex="-1"])') || []);
         const first = items[0], last = items[items.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -534,28 +511,9 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
                                 <HubRow ids={ids} current={theme} onChoose={choose} />
                             </section>
                         ))}
-                        {PRIVATE_ENABLED && <div className={'hubUnlock' + (answerState === 'wrong' ? ' hubWrong' : '')}>
-                            {posts
-                                ? <>
-                                    <span className='hubUnlockStatus'>{answerState === 'right' ? 'Unlocked ♪' : 'Private posts unlocked'}</span>
-                                    {answerState !== 'right' && <button type='button' className='hubUnlockButton' onClick={lock}>Lock again</button>}
-                                </>
-                                : canUnlock()
-                                    ? <>
-                                        <label htmlFor='hubAnswer' className='hubHint'>{PRIVATE_HINT}</label>
-                                        <input
-                                            id='hubAnswer'
-                                            autoComplete='off'
-                                            spellCheck={false}
-                                            value={answer}
-                                            aria-invalid={answerState === 'wrong'}
-                                            onChange={e => { setAnswer(e.target.value); if (answerState === 'wrong') setAnswerState('idle'); }}
-                                            onKeyDown={e => { if (e.key === 'Enter') submit(); }}
-                                        />
-                                        <button type='button' className='hubUnlockButton' onClick={submit} disabled={answerState === 'checking'}>Unlock</button>
-                                        <span className='hubUnlockStatus' role='status'>{answerState === 'wrong' ? 'Not quite.' : ''}</span>
-                                    </>
-                                    : <span className='hubUnlockStatus'>Private posts can only be unlocked over https.</span>}
+                        {posts && <div className='hubUnlock'>
+                            <span className='hubUnlockStatus'>Private posts unlocked</span>
+                            <button type='button' className='hubUnlockButton' onClick={lock}>Lock again</button>
                         </div>}
                     </div>
                     <button type='button' className='hubClose' aria-label='Close' onClick={() => { if (!busy.current) hide(); }}>
@@ -568,12 +526,12 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     );
 };
 
-// A button that opens the hub (`focus='unlock'` starts at the answer field).
-export const HubButton = ({ className, title = 'Themes', focus = 'theme', children }: { className?: string, title?: string, focus?: HubFocus, children: React.ReactNode }) => {
+// A button that opens the hub.
+export const HubButton = ({ className, title = 'Themes', children }: { className?: string, title?: string, children: React.ReactNode }) => {
     const open = React.useContext(HubContext);
     return (
         // a click with no mouse position (detail 0) came from Enter or Space
-        <button type='button' className={className} title={title} aria-haspopup='dialog' onClick={e => open(e.currentTarget, e.detail === 0, focus)}>
+        <button type='button' className={className} title={title} aria-haspopup='dialog' onClick={e => open(e.currentTarget, e.detail === 0)}>
             {children}
         </button>
     );

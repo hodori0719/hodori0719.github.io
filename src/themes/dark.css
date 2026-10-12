@@ -43,7 +43,7 @@
 }
 
 /* light green buttons need dark text */
-:root[data-theme="dark"] form button, :root[data-theme="dark"] .unlockButton {
+:root[data-theme="dark"] form button {
   color: #111418;
 }
 

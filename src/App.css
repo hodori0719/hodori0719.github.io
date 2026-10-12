@@ -1401,7 +1401,7 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   text-decoration-color: currentColor;
 }
 
-/* the answer that unlocks private posts, all on one line */
+/* private posts unlocked (by their link), and a way to lock them again */
 .hubUnlock {
   display: flex;
   align-items: center;
@@ -1412,30 +1412,9 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   white-space: nowrap;
 }
 
-.hubHint, .hubUnlockStatus {
+.hubUnlockStatus {
   line-height: 1.3rem;
   opacity: .85;
-}
-
-.hubUnlock input {
-  box-sizing: border-box;
-  width: 4.5rem;
-  height: 1.75rem;
-  margin: 0;
-  padding: 0 .25rem;
-  border: 0;
-  border-bottom: 1px solid currentColor;
-  border-radius: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  line-height: 1.2rem;
-  text-align: center;
-}
-
-.hubUnlock input:focus {
-  outline: none;
-  border-bottom-width: 2px;
 }
 
 .hubUnlockButton {
@@ -1455,15 +1434,6 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
 .hubUnlockButton:hover, .hubUnlockButton:focus-visible {
   outline: none;
   text-decoration-thickness: 2px;
-}
-
-.hubWrong input {
-  animation: hub-shake .35s;
-}
-
-@keyframes hub-shake {
-  20%, 60% { transform: translateX(-4px); }
-  40%, 80% { transform: translateX(4px); }
 }
 
 /* close: an × in the top corner (Escape and tapping outside also close) */
@@ -1501,7 +1471,7 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hubSwitching .hubLogoWrap, .hubWrong input {
+  .hubSwitching .hubLogoWrap {
     animation: none;
   }
   .hubPreview {
@@ -1549,20 +1519,4 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
 
 .lockedPost p {
   margin: .75rem 0 1rem;
-}
-
-.unlockButton {
-  padding: .45rem 1.3rem;
-  border: 0;
-  border-radius: 9999px;
-  background: var(--primary);
-  color: #fff;
-  font-family: "Cabin", sans-serif;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background-color .2s;
-}
-
-.unlockButton:hover, .unlockButton:focus-visible {
-  background: var(--secondary);
 }

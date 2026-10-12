@@ -504,9 +504,9 @@
   color: var(--cg-sign-hi);
 }
 
-/* forms and private posts: buttons are little road signs */
-/* (.App in the selectors: outranks the lowercase rule, as signs keep capitals) */
-:root[data-theme="cypress"] .App form button, :root[data-theme="cypress"] .App .unlockButton {
+/* forms: buttons are little road signs */
+/* (.App in the selector: outranks the lowercase rule, as signs keep capitals) */
+:root[data-theme="cypress"] .App form button {
   background-color: var(--cg-sign);
   color: #eef2ec;
   border-radius: 3px;
@@ -517,8 +517,7 @@
   letter-spacing: .07em;
 }
 
-:root[data-theme="cypress"] form button:hover, :root[data-theme="cypress"] .unlockButton:hover,
-:root[data-theme="cypress"] .unlockButton:focus-visible {
+:root[data-theme="cypress"] form button:hover {
   background-color: var(--cg-sign-lit);
   box-shadow: inset 0 0 0 2px var(--cg-sign-lit), inset 0 0 0 3.5px rgba(236, 242, 236, .85);
 }

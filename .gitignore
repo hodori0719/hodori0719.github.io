@@ -22,7 +22,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# private posts: readable drafts and the password (sealed into src/pages/sealed.json by `npm run seal`)
+# private posts: readable drafts and the link's secret (sealed into src/pages/sealed.json by `npm run seal`)
 /private
-# the sealed posts, kept local until they're ready
+# the sealed posts: remade by `npm run deploy` and only published with the site
 /src/pages/sealed.json

@@ -1,17 +1,14 @@
 import Home from '../pages/Home.md';
 import Projects from '../pages/Projects.md';
 import Music from '../pages/Music.md';
+import Writing from '../pages/Writing.md';
 // import Arranging from '../pages/Arranging.md';
 import Page from '../routes/Page';
 import { Route, Routes, Navigate } from 'react-router-dom';
 import { BlogIndex, ProjectIndex, MusicIndex, BlogTitle } from '../pages/BlogIndex';
 import Contact from '../routes/ContactForm';
-import { SEALED_POSTS, PRIVATE_ENABLED, usePrivate } from './Private';
+import { SEALED_POSTS, usePrivate } from './Private';
 import PrivatePage from '../routes/PrivatePage';
-
-// Blog pages are hidden on the live site for now; in production this is empty
-// and the routes below send visitors home.
-const Writing: string = process.env.NODE_ENV === 'production' ? '' : require('../pages/Writing.md');
 
 const ContentRenderer = () => {
     const { posts } = usePrivate();
@@ -24,7 +21,7 @@ const ContentRenderer = () => {
         BlogTitles.push(index.titleElem);
     }
     // private posts: a "Private post" placeholder (just the date) until unlocked
-    for (const sealed of PRIVATE_ENABLED ? SEALED_POSTS : []) {
+    for (const sealed of SEALED_POSTS) {
         const post = posts?.[sealed.slug];
         const url = `blog/${sealed.slug}`;
         BlogRoutes.push(<Route key={url} path={url} element={<PrivatePage slug={sealed.slug}/>}/>);
@@ -47,9 +44,7 @@ const ContentRenderer = () => {
                 <Route path="/" element={<Page markdown={Home}/>} />
                 <Route path="/about" element={<Navigate to="/"/>} />
                 <Route path="/projects" element={<Page title="Projects" pagetitles={ProjTitles} markdown={Projects}/>}/>
-                {process.env.NODE_ENV === 'production'
-                    ? <Route path="/blog/*" element={<Navigate to="/" replace/>}/>
-                    : <Route path="/blog" element={<Page title="Blog" pagetitles={BlogTitles} markdown={Writing}/>}/>}
+                <Route path="/blog" element={<Page title="Blog" pagetitles={BlogTitles} markdown={Writing}/>}/>
                 {BlogRoutes}
                 <Route path="/music" element={<Page title="Music" markdown={Music}/>}/>
                 <Route path="/contact" element={<Contact/>}/>

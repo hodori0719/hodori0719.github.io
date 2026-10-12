@@ -513,7 +513,7 @@
   font-weight: 700;
 }
 
-/* private posts: a lavender lock; the unlock button is a link, so link blue */
+/* private posts: a lavender lock */
 :root[data-theme="teatime"] .lockedEntry .blogTitle {
   color: var(--tt-muted);
 }
@@ -529,18 +529,6 @@
 :root[data-theme="teatime"] .lockedPost h2 {
   font-family: var(--tt-hand);
   font-weight: normal;
-}
-
-:root[data-theme="teatime"] .unlockButton {
-  border: 2px solid #fff;
-  background: var(--tt-link);
-  font-family: var(--tt-round);
-  font-weight: 700;
-  box-shadow: 2px 2px 0 var(--tt-yellow);
-}
-
-:root[data-theme="teatime"] .unlockButton:hover, :root[data-theme="teatime"] .unlockButton:focus-visible {
-  background: var(--tt-link-hover);
 }
 
 :root[data-theme="teatime"] .footnotes {

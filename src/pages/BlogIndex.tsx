@@ -31,9 +31,8 @@ export const ProjectIndex: Blog[] = [
 ]
 
 // Public posts. Private ones are sealed (see components/Private.tsx) and listed
-// by ContentRenderer. The blog is hidden on the live site for now (shown on the
-// dev server); keep the check inline so the build leaves these out entirely.
-export const BlogIndex: Blog[] = process.env.NODE_ENV === 'production' ? [] : [];
+// by ContentRenderer.
+export const BlogIndex: Blog[] = [];
 
 export const MusicIndex: Blog[] = [
     {

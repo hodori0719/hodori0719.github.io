@@ -1,13 +1,15 @@
-import { usePrivate, SEALED_POSTS } from '../components/Private';
-import { HubButton } from '../components/Theme';
+import React from 'react';
+import { usePrivate, SEALED_POSTS, PRIVATE_NOTE } from '../components/Private';
 import Page from './Page';
 import usePageTitle from '../components/usePageTitle';
 import { LockIcon } from '../components/BlogEntry';
 
-// A private post: the post itself once unlocked, otherwise a locked notice with
-// a button that opens the hub at the answer field.
+// A private post: the post itself once unlocked, otherwise a locked notice that
+// says where to find the link that unlocks it. Search engines are asked to
+// leave either alone.
 const PrivatePage = ({ slug }: { slug: string }) => {
     const { posts, ready } = usePrivate();
+    useNoIndex();
     const post = posts?.[slug];
     if (post) {
         return <Page
@@ -26,10 +28,20 @@ const Locked = ({ date }: { date?: string }) => {
             <LockIcon/>
             <h2>Private post</h2>
             {date && <span className='blogTime'>{date}</span>}
-            <p>This one's just for friends.</p>
-            <HubButton className='unlockButton' title='Unlock' focus='unlock'>Unlock</HubButton>
+            <p>{PRIVATE_NOTE || "This one's just for friends."}</p>
         </div>
     );
 };
+
+// <meta name="robots" content="noindex"> while the page is open
+function useNoIndex() {
+    React.useEffect(() => {
+        const meta = document.createElement('meta');
+        meta.name = 'robots';
+        meta.content = 'noindex';
+        document.head.appendChild(meta);
+        return () => meta.remove();
+    }, []);
+}
 
 export default PrivatePage;
