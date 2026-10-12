@@ -152,6 +152,15 @@
   color: inherit;
 }
 
+/* the sign is Josh Yoo Ln, an inside joke (the title's text has both names) */
+:root[data-theme="cypress"] .titleJune {
+  display: none;
+}
+
+:root[data-theme="cypress"] .titleJosh {
+  display: inline;
+}
+
 /* "LN", smaller, as on the cover's sign */
 :root[data-theme="cypress"] .titleText::after {
   content: 'ln';

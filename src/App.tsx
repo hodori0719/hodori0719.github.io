@@ -14,7 +14,9 @@ import { PrivateProvider } from './components/Private';
 // The song under the logo, for themes that show a "now playing" (hidden otherwise)
 const NOW_PLAYING = { title: '2009', artist: 'glaive', url: 'https://open.spotify.com/track/1LWYInY2Cl77jqgF4U1CJd' };
 
-const TitleText = () => <span className="titleText">June <span className="titleY">Y</span>oo</span>;
+// both first names are in the text, for anything that reads it ("June Josh
+// Yoo"); each theme shows one (Cypress Grove's street sign says Josh)
+const TitleText = () => <span className="titleText"><span className="titleJune">June </span><span className="titleJosh">Josh </span><span className="titleY">Y</span>oo</span>;
 
 function App() {
     usePageEndMarker();

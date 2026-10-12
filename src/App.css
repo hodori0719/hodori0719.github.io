@@ -201,9 +201,14 @@ a:hover {
   height: 7rem;
 }
 
-/* the markup says "June Yoo" (themes may show it as written) */
+/* the markup says "June Josh Yoo" (themes may show it as written) */
 .header, .mobile-header {
   text-transform: uppercase;
+}
+
+/* ...and shows "June Yoo" (Cypress Grove's sign: "Josh Yoo") */
+.titleJosh {
+  display: none;
 }
 
 /* the logo is the button that opens the theme hub (components/Theme.tsx);
