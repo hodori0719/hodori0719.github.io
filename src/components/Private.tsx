@@ -1,15 +1,15 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 
 // Private posts. Their text is only in the site encrypted (src/pages/sealed.json,
 // made by `npm run seal` from the git-ignored private/ folder). A link with the
 // secret in it (june.gripe/#k=..., written to private/link.txt) unlocks all of
 // them at once: the part after # never leaves the browser, so the server, link
 // previews and crawlers don't see it, and it's taken out of the address bar
-// straight away. The key is then kept in this browser, so the link is only
-// needed once. Locked posts say where to find the link. This keeps posts away
-// from search engines and anyone who just happens by; it doesn't stop anyone
-// the link reaches.
+// straight away (the page itself stays put: the front page, for the plain
+// link). The key is then kept in this browser, so the link is only needed
+// once. Locked posts say where to find the link. This keeps posts away from
+// search engines and anyone who just happens by; it doesn't stop anyone the
+// link reaches.
 
 type Box = { iv: string, data: string };
 
@@ -94,7 +94,6 @@ export const usePrivate = () => React.useContext(PrivateContext);
 export const PrivateProvider = ({ children }: { children: React.ReactNode }) => {
     const [posts, setPosts] = React.useState<Record<string, PrivatePost> | null>(null);
     const [ready, setReady] = React.useState(false);
-    const navigate = useNavigate();
 
     // An unlock link (opened now, or later in this tab), which is then kept in
     // this browser; or else an unlock kept from before (dropped if the posts
@@ -108,8 +107,6 @@ export const PrivateProvider = ({ children }: { children: React.ReactNode }) => 
             if (!opened) return false;
             try { localStorage.setItem(KEY_STORAGE, b64(await crypto.subtle.exportKey('raw', key))); } catch { /* unlocked for this visit */ }
             setPosts(opened);
-            // from the front page, straight on to the posts
-            if (window.location.pathname === '/') navigate('/blog');
             return true;
         };
         const fromSaved = async () => {

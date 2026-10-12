@@ -13,6 +13,7 @@ import EntryList, { SortOption } from '../components/EntryList';
 import MusicWorkList from '../components/MusicWorkList';
 import ExternalLink, { isExternal } from '../components/ExternalLink';
 import usePageTitle from '../components/usePageTitle';
+import { cachedMarkdown, loadMarkdown } from '../components/markdown';
 
 const time = (t: BlogTitle) => Date.parse(t.date) || 0;
 
@@ -35,28 +36,19 @@ const Page = ({ pagetitles, markdown, text, title } : { pagetitles?: BlogTitle[]
     const isPost = !title && pagetitles?.length === 1;
     usePageTitle(title ?? (isPost ? pagetitles![0].title : undefined));
 
-    const [markdownText, setMarkdownText] = React.useState('');
-    const [loading, setLoading] = React.useState(true)
-
+    // The page's text: given, already fetched (shown straight away, with no
+    // loading flash), or on its way. Every route reuses this component, so it's
+    // read afresh for the current page on each render; a fetch that lands only
+    // asks for one.
+    const markdownText = text ?? (markdown ? cachedMarkdown(markdown) : '');
+    const loading = markdownText === undefined;
+    const [, rerender] = React.useReducer((n: number) => n + 1, 0);
     React.useEffect(() => {
-        // Every route reuses this component, so a slow fetch for the page we just
-        // left could land after the new one and overwrite it. Drop stale results.
-        if (text !== undefined || !markdown) {
-            setMarkdownText(text ?? '');
-            setLoading(false);
-            return;
-        }
+        if (!loading || !markdown) return;
         let current = true;
-        setLoading(true);
-        fetch(markdown)
-            .then((response) => response.text())
-            .then((body) => {
-                if (!current) return;
-                setMarkdownText(body);
-                setLoading(false);
-            });
+        loadMarkdown(markdown).then(() => { if (current) rerender(); }, () => {});
         return () => { current = false; };
-    }, [markdown, text]);
+    }, [markdown, loading]);
 
     const titles = pagetitles && (
         <EntryList

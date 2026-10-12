@@ -9,9 +9,14 @@ import { BlogIndex, ProjectIndex, MusicIndex, BlogTitle } from '../pages/BlogInd
 import Contact from '../routes/ContactForm';
 import { SEALED_POSTS, usePrivate } from './Private';
 import PrivatePage from '../routes/PrivatePage';
+import { useEffect } from 'react';
+import { prefetchMarkdown } from './markdown';
 
 const ContentRenderer = () => {
     const { posts } = usePrivate();
+    // every page's text, fetched ahead: the main pages, then each work and project
+    useEffect(() => prefetchMarkdown([Home, Music, Writing, Projects,
+        ...[...BlogIndex, ...MusicIndex, ...ProjectIndex].map(page => page.markdown)]), []);
     const BlogRoutes = []
     const BlogTitles: BlogTitle[] = []
     const ProjTitles = []
