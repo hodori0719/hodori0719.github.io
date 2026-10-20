@@ -1244,6 +1244,7 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
 }
 
 .hubInner {
+  position: relative;            /* (for the switches, .hubOptions) */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1334,11 +1335,11 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
 
 /* while the theme changes, everything but the logo is faded out: whole groups,
    so a theme's own opacity for something in them can't bring it back */
-.hubGroup, .hubUnlock, .hubClose {
+.hubGroup, .hubOptions, .hubUnlock, .hubClose {
   transition: opacity .25s;
 }
 
-.hub.hubFaded .hubGroup, .hub.hubFaded .hubUnlock, .hub.hubFaded .hubClose {
+.hub.hubFaded .hubGroup, .hub.hubFaded .hubOptions, .hub.hubFaded .hubUnlock, .hub.hubFaded .hubClose {
   opacity: 0;
 }
 
@@ -1405,6 +1406,88 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
 .hubTheme[aria-pressed="true"] .hubName {
   opacity: 1;
   text-decoration-color: currentColor;
+}
+
+/* the current theme's switches (Theme.tsx), each with its name: on, the knob
+   sits at the right on a tinted track. The row hangs under the rest, taking
+   no room, so the hub's layout (and the logo) stays put between themes. */
+.hubOptions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  height: 2rem;
+  margin-top: 1.1rem;
+  font-size: .85rem;
+  white-space: nowrap;
+}
+
+.hubOption {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3rem;
+  cursor: pointer;
+}
+
+.hubOptionName {
+  opacity: .85;
+}
+
+.hubSwitch {
+  position: relative;
+  box-sizing: border-box;
+  width: 2.1rem;
+  height: 1.2rem;
+  border: 1.5px solid currentColor;
+  border-radius: 9999px;
+  opacity: .7;
+  transition: opacity .2s, background-color .2s;
+}
+
+.hubSwitch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: .17rem;
+  width: .62rem;
+  height: .62rem;
+  margin-top: -.31rem;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform .2s;
+}
+
+.hubOption[aria-checked="true"] .hubSwitch {
+  opacity: 1;
+  background-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.hubOption[aria-checked="true"] .hubSwitch::after {
+  transform: translateX(.88rem);
+}
+
+.hubOption:hover .hubOptionName {
+  opacity: 1;
+}
+
+.hubOption:focus {
+  outline: none;
+}
+
+.hubOption:focus-visible .hubSwitch {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 /* private posts unlocked (by their link), and a way to lock them again */
@@ -1480,7 +1563,7 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   .hubSwitching .hubLogoWrap {
     animation: none;
   }
-  .hubPreview {
+  .hubPreview, .hubSwitch, .hubSwitch::after {
     transition: none;
   }
 }

@@ -18,7 +18,13 @@ type ThemeConfig = {
     themeColor: string,              // browser chrome tint (<meta name="theme-color">)
     fonts?: string,
     vars?: Record<string, string>,
+    options?: ThemeOption[],         // switches in the hub, while it's the theme
 };
+
+// A part of a theme that can be switched off from the hub (on by default):
+// while it's off, <html data-theme-off> lists its id, which the theme's
+// stylesheet checks.
+type ThemeOption = { id: string, label: string };
 
 export const THEMES = {
     default: {
@@ -41,13 +47,14 @@ export const THEMES = {
         fonts: 'https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=M+PLUS+1p:wght@400;500;700&family=Sofia+Sans+Extra+Condensed:wght@100..700&display=swap',
         // Shirakawa-go from the Ogimachi Joseki observatory, by Jason Ortego (CC0, Wikimedia Commons)
         vars: { '--hg-photo': `url("${process.env.PUBLIC_URL}/assets/hinamizawa.jpg")` },
+        options: [{ id: 'filters', label: 'Image filters' }],
     },
     cypress: {
         name: 'Cypress Grove',
         mode: 'Dark',
         themeColor: '#0e1d2b',
-        // a street sign on its post, in the night with the print
-        preview: `linear-gradient(#105b41, #105b41) 50% 38% / 54% 19% no-repeat, linear-gradient(#e8eee8, #e8eee8) 50% 38% / 57.5% 25% no-repeat, linear-gradient(#0b4a35, #0b4a35) 50% 38% / 60% 29% no-repeat, linear-gradient(90deg, #39434a, #9aa5ac 45%, #39434a) 50% 100% / 3.5% 50% no-repeat, linear-gradient(rgba(14, 28, 41, .8), rgba(14, 28, 41, .8)), url("${process.env.PUBLIC_URL}/assets/cypress-print.png") -60px -40px / 380px, #0e1c29`,
+        // a street sign in the night, with the print
+        preview: `linear-gradient(#105b41, #105b41) 50% 50% / 54% 19% no-repeat, linear-gradient(#e8eee8, #e8eee8) 50% 50% / 57.5% 25% no-repeat, linear-gradient(#0b4a35, #0b4a35) 50% 50% / 60% 29% no-repeat, linear-gradient(rgba(14, 28, 41, .8), rgba(14, 28, 41, .8)), url("${process.env.PUBLIC_URL}/assets/cypress-print.png") -60px -40px / 380px, #0e1c29`,
         fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Covered+By+Your+Grace&display=swap',
         // the sweater's print, the dagger and the specks, lifted from photos of the
         // sweater (tools/cypress-print)
@@ -56,6 +63,7 @@ export const THEMES = {
             '--cg-dagger': `url("${process.env.PUBLIC_URL}/assets/cypress-dagger.png")`,
             '--cg-dots': `url("${process.env.PUBLIC_URL}/assets/cypress-dots.png")`,
         },
+        options: [{ id: 'lowercase', label: 'Lowercase' }],
     },
     teatime: {
         name: 'Tea Time',
@@ -83,8 +91,41 @@ export const THEMES = {
 export type Theme = keyof typeof THEMES;
 const THEME_IDS = Object.keys(THEMES) as Theme[];
 const STORAGE_KEY = 'theme';
+const OFF_KEY = 'themeOff';              // the options switched off: ["<theme>.<option>", ...]
 
 const config = (theme: Theme): ThemeConfig => THEMES[theme];
+
+// the options switched off, read once and kept here, so a switch still works
+// for the visit when the browser won't store it
+let off: Set<string> | null = null;
+function switchedOff() {
+    if (!off) {
+        try {
+            const saved = JSON.parse(localStorage.getItem(OFF_KEY) || '[]');
+            off = new Set(Array.isArray(saved) ? saved : []);
+        } catch {
+            off = new Set();
+        }
+    }
+    return off;
+}
+
+export const optionOn = (theme: Theme, id: string) => !switchedOff().has(`${theme}.${id}`);
+
+// marks the theme's switched-off options on <html> for its stylesheet
+function applyOptions(theme: Theme) {
+    const ids = (config(theme).options || []).filter(o => !optionOn(theme, o.id)).map(o => o.id);
+    if (ids.length) document.documentElement.dataset.themeOff = ids.join(' ');
+    else delete document.documentElement.dataset.themeOff;
+}
+
+export function setOption(theme: Theme, id: string, on: boolean) {
+    const set = switchedOff();
+    if (on) set.delete(`${theme}.${id}`);
+    else set.add(`${theme}.${id}`);
+    try { localStorage.setItem(OFF_KEY, JSON.stringify(Array.from(set))); } catch { /* still applies for this visit */ }
+    applyOptions(theme);
+}
 
 function loadFonts(href?: string) {
     if (!href || document.querySelector(`link[href="${href}"]`)) return;
@@ -101,6 +142,7 @@ export function applyTheme(theme: Theme) {
     if (theme === 'default') delete root.dataset.theme;
     else root.dataset.theme = theme;
     for (const [name, value] of Object.entries(config(theme).vars || {})) root.style.setProperty(name, value);
+    applyOptions(theme);
     // Safari tints its tab bar from this; without it, the old theme's colour can linger
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', config(theme).themeColor);
     loadFonts(config(theme).fonts);
@@ -116,8 +158,9 @@ export function savedTheme(): Theme {
 }
 
 // The hub: the logo opens a full-screen panel that wipes out of the button in a
-// circle. It holds the themes (light ones, then dark) and, once private posts
-// are unlocked (by their link: see Private.tsx), a way to lock them again.
+// circle. It holds the themes (light ones, then dark), switches for parts of
+// the current theme (if it has any) and, once private posts are unlocked (by
+// their link: see Private.tsx), a way to lock them again.
 // Picking a theme swaps it while the screen is covered, then the panel wipes
 // back into the button, so the change happens behind a stinger instead of as a
 // sudden flash. Each theme styles the hub itself (.hub) in its own stylesheet.
@@ -293,6 +336,7 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     const opener = React.useRef<HTMLElement | null>(null);
     const byKeyboard = React.useRef(false);
     const { posts, lock } = usePrivate();
+    const [, rerender] = React.useReducer((n: number) => n + 1, 0);    // after a switch
 
     // iOS Safari colours its status bar (Top) and toolbar (Bottom) from fixed
     // elements at those edges, or at the very top of a page from the page's
@@ -530,6 +574,23 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
                                 <HubRow ids={ids} current={theme} onChoose={choose} />
                             </section>
                         ))}
+                        {/* the theme's own switches (hanging under the rest, so the
+                            hub keeps its layout from theme to theme) */}
+                        {config(theme).options && <div className='hubOptions'>
+                            {config(theme).options!.map(o => (
+                                <button
+                                    key={theme + o.id}
+                                    type='button'
+                                    role='switch'
+                                    className='hubOption'
+                                    aria-checked={optionOn(theme, o.id)}
+                                    onClick={() => { setOption(theme, o.id, !optionOn(theme, o.id)); rerender(); }}
+                                >
+                                    <span className='hubOptionName'>{o.label}</span>
+                                    <span className='hubSwitch' aria-hidden='true' />
+                                </button>
+                            ))}
+                        </div>}
                         {posts && <div className='hubUnlock'>
                             <span className='hubUnlockStatus'>Private posts unlocked</span>
                             <button type='button' className='hubUnlockButton' onClick={lock}>Lock again</button>

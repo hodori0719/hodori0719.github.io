@@ -46,12 +46,14 @@
   color-scheme: dark;
 }
 
-/* everything lowercase (form controls don't inherit it) */
-:root[data-theme="cypress"] .App, :root[data-theme="cypress"] .hub,
-:root[data-theme="cypress"] .App button, :root[data-theme="cypress"] .App input,
-:root[data-theme="cypress"] .App select, :root[data-theme="cypress"] .App textarea,
-:root[data-theme="cypress"] .hub button, :root[data-theme="cypress"] .hub input,
-:root[data-theme="cypress"] .App input::placeholder, :root[data-theme="cypress"] .App textarea::placeholder {
+/* everything lowercase (form controls don't inherit it), unless switched off
+   in the hub (Theme.tsx); :where() so the check adds no weight, and the signs'
+   capitals below still win */
+:root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .App, :root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .hub,
+:root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .App button, :root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .App input,
+:root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .App select, :root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .App textarea,
+:root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .hub button, :root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .hub input,
+:root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .App input::placeholder, :root[data-theme="cypress"]:where(:not([data-theme-off~="lowercase"])) .App textarea::placeholder {
   text-transform: lowercase;
 }
 
@@ -557,7 +559,6 @@
   font-weight: 400;
   font-size: 1.15rem;
   letter-spacing: .05em;
-  text-transform: lowercase;
   color: var(--cg-dim);
 }
 
