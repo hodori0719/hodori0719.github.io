@@ -166,13 +166,50 @@
   color: var(--tt-muted);
 }
 
+/* lists of posts, in one even rhythm: the same space (2rem) under the search,
+   above and below each dashed divider and over the label's stripes at the
+   end; each stamp's tape a clear 1rem under its title */
 :root[data-theme="teatime"] .content .pageTitle {
+  padding-top: 2rem;
+  margin-block-end: 2rem;
   border-top: 2px dashed var(--lightGray);
 }
 
 :root[data-theme="teatime"] .content .pageTitle:first-of-type,
 :root[data-theme="teatime"] .content .entryControls + .pageTitle {
+  padding-top: 0;
   border-top: 0;
+}
+
+:root[data-theme="teatime"] .entryControls {
+  margin-bottom: 2rem;
+}
+
+/* (the stripes are 43px tall, in the card's bottom padding) */
+:root[data-theme="teatime"] .content .entryControls ~ .pageTitle:last-of-type {
+  margin-block-end: calc(2rem + 43px - 3.4rem);
+}
+
+/* the date on the title's line, and no gap for a post without one */
+:root[data-theme="teatime"] .blogEntry {
+  align-items: baseline;
+}
+
+:root[data-theme="teatime"] .blogEntry .blogTitle {
+  margin-bottom: 0;
+}
+
+:root[data-theme="teatime"] .blogTime:empty {
+  display: none;
+}
+
+/* a post's description (and nothing at all for a post without one) */
+:root[data-theme="teatime"] .metadata {
+  margin-top: .6rem;
+}
+
+:root[data-theme="teatime"] .metadata:empty {
+  display: none;
 }
 
 :root[data-theme="teatime"] .content hr {
@@ -205,11 +242,12 @@
 }
 
 /* blog entries: the stamp has a piece of tape on it, and straightens up and
-   lifts a little when you point at it */
+   lifts a little when you point at it. (Its top margin leaves 1rem over the
+   tape, which reaches 11px above it.) */
 :root[data-theme="teatime"] .portalImg {
   position: relative;
   overflow: visible;
-  margin: 1.1rem .4rem 1rem;
+  margin: calc(1rem + 11px) .4rem 1rem;
   transform: rotate(var(--tilt, -1.4deg));
   transition: transform .2s;
   /* keep it on its own layer for good: Safari otherwise promotes it only while
@@ -652,5 +690,18 @@
     padding: 1.4rem 1.1rem 3rem;
     border-radius: 16px;
     box-shadow: 5px 5px 0 var(--tt-lavender-deep);
+  }
+  /* posts: the date on its own line under the title (beside it, both wrapped
+     into each other) */
+  :root[data-theme="teatime"] .blogEntry {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .4rem;
+  }
+  :root[data-theme="teatime"] .blogTime {
+    padding-left: 0;
+  }
+  :root[data-theme="teatime"] .content .entryControls ~ .pageTitle:last-of-type {
+    margin-block-end: calc(2rem + 43px - 3rem);
   }
 }
