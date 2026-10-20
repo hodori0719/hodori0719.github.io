@@ -76,7 +76,8 @@
    status bar and toolbar with the background colour of a fixed element there,
    read only when the element appears. The hub (Theme.tsx) shows fresh ones in
    its own colour while it's open, since it's fixed and so cut off at the bars;
-   a theme could also switch them on (--edgeTop, --edgeBottom). */
+   a theme can also show them in its own colours (--edgeTop, --edgeBottom),
+   which the hub then hands the bars back to. */
 .themeEdge {
   display: none;
   position: fixed;

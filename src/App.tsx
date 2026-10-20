@@ -5,6 +5,7 @@ import './themes/higurashi.css';
 import './themes/teatime.css';
 import './themes/dark.css';
 import './themes/cypress.css';
+import './themes/gracidea.css';
 import Navbar from './components/Navbar';
 import ContentRenderer from './components/ContentRenderer';
 import { Link } from 'react-router-dom';

@@ -64,6 +64,20 @@ export const THEMES = {
         preview: 'radial-gradient(circle, #ffd0e1 0 5px, transparent 5.5px) 0 0 / 22px 22px, radial-gradient(circle, #ffd0e1 0 5px, transparent 5.5px) 11px 11px / 22px 22px, #fffaf3',
         fonts: 'https://fonts.googleapis.com/css2?family=Coming+Soon&family=Montserrat:wght@900&family=Zen+Maru+Gothic:wght@500;700&family=DotGothic16&display=swap',
     },
+    gracidea: {
+        name: 'Gracidea',
+        mode: 'Light',
+        themeColor: '#88c880',
+        // a window on the wallpaper
+        preview: `linear-gradient(#f9faf9, #f9faf9) 50% 46% / 60% 26% no-repeat, linear-gradient(#bbe4df, #bbe4df) 50% 46% / 68% 31% no-repeat, linear-gradient(#455a72, #455a72) 50% 46% / 72% 33% no-repeat, url("${process.env.PUBLIC_URL}/assets/gracidea-forest.svg") 0 0 / 32px 32px, #88c880`,
+        fonts: 'https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;700&display=swap',
+        // the games' Forest box wallpaper and the sprites, by tools/gracidea-art
+        vars: {
+            '--gr-wallpaper': `url("${process.env.PUBLIC_URL}/assets/gracidea-forest.svg")`,
+            '--gr-icons': `url("${process.env.PUBLIC_URL}/assets/gracidea-icons.png")`,
+            '--gr-logo': `url("${process.env.PUBLIC_URL}/assets/gracidea-logo.png")`,
+        },
+    },
 } satisfies Record<string, ThemeConfig>;
 
 export type Theme = keyof typeof THEMES;
@@ -157,6 +171,10 @@ function ease(t: number) {
     }
     return bezier(.1, 1, lo);
 }
+
+// the colour a theme gives Safari's bar at an edge (--edgeTop, --edgeBottom in
+// App.css), or transparent: the page shows through
+const themeEdge = (edge: Edge) => `var(--edge${edge}, transparent)`;
 
 // iOS Safari shows a fresh strip's colour in its bar about two frames after
 // the strip appears (measured on an iPhone, recording its screen; a
@@ -284,8 +302,8 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
     // tinted only there: elsewhere it would just show around the hub as it
     // wipes in and out, behind the page.
     const paintEdge = (edge: Edge, color: string | null) => {
-        // off is a fresh transparent strip, not none: see hide()
-        setEdgeColor(c => ({ ...c, [edge]: color ?? 'transparent' }));
+        // off is a fresh strip in the theme's own colour, not none: see hide()
+        setEdgeColor(c => ({ ...c, [edge]: color ?? themeEdge(edge) }));
         setEdgeKey(k => ({ ...k, [edge]: k[edge] + 1 }));
         if (edge !== 'Top') return;
         const root = document.documentElement;
@@ -420,9 +438,10 @@ export const ThemeHub = ({ children }: { children: React.ReactNode }) => {
         document.documentElement.classList.remove('hubOpen');
         // iOS Safari keeps the colour of a fixed element at an edge even after
         // it's gone (and through scrolling), until a new one appears there. So
-        // the hub's strips are replaced by fresh transparent ones, which Safari
-        // treats like no strip at all (its glass over the page), and they stay.
-        setEdgeColor({ Top: 'transparent', Bottom: 'transparent' });
+        // the hub's strips are replaced by fresh ones in the theme's own colour
+        // for that bar, and they stay. Most themes have none: transparent,
+        // which Safari treats like no strip at all (its glass over the page).
+        setEdgeColor({ Top: themeEdge('Top'), Bottom: themeEdge('Bottom') });
         setEdgeKey(k => ({ Top: k.Top + 1, Bottom: k.Bottom + 1 }));
         setOpen(false);
         busy.current = false;
