@@ -54,9 +54,8 @@
   --pulseA: #e3efee;              /* loading placeholders: paper and mint */
   --pulseB: var(--gr-paper);
   --hubBg: #5b925a;               /* the wallpaper in shade (.hub) */
-  /* iOS Safari's status bar and toolbar, in the wallpaper's ground (App.css) */
+  /* iOS Safari's status bar, in the wallpaper's ground (App.css) */
   --edgeTop: var(--gr-grass);
-  --edgeBottom: var(--gr-grass);
   color-scheme: light;
 }
 
@@ -67,10 +66,17 @@
   color: var(--gr-body);
 }
 
-/* iOS Safari's bars take the ground's colour (see --edgeTop, --edgeBottom) */
+/* iOS Safari's status bar keeps the ground's colour (--edgeTop) however far
+   down the page is scrolled: the top strip reaches a little way into the
+   screen, over everything, where Safari looks for it (App.css). Otherwise the
+   bar turns the colour of the windows as they scroll under it. */
 @supports (-webkit-touch-callout: none) {
-  :root[data-theme="gracidea"] .themeEdge {
+  :root[data-theme="gracidea"] {
+    --edgeIn: 6px;
+  }
+  :root[data-theme="gracidea"] .themeEdgeTop {
     display: block;
+    z-index: 99;
   }
 }
 

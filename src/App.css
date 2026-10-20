@@ -77,7 +77,11 @@
    read only when the element appears. The hub (Theme.tsx) shows fresh ones in
    its own colour while it's open, since it's fixed and so cut off at the bars;
    a theme can also show them in its own colours (--edgeTop, --edgeBottom),
-   which the hub then hands the bars back to. */
+   which the hub then hands the bars back to. Safari only finds an element
+   that is there 4px in from the edge of the screen (WebKit hit-tests that
+   point), so a theme whose colour must hold as the page scrolls also has the
+   strip reach that far in (--edgeIn): otherwise the bar shows whatever is
+   scrolled under it. */
 .themeEdge {
   display: none;
   position: fixed;
@@ -89,7 +93,7 @@
 
 .themeEdgeTop {
   top: calc(-1 * var(--edgeOver));
-  height: var(--edgeOver);
+  height: calc(var(--edgeOver) + var(--edgeIn, 0px));
   background-color: var(--edgeTop, transparent);
 }
 
