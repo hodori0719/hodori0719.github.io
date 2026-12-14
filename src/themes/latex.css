@@ -1,0 +1,725 @@
+/* LaTeX: the site typeset as a LaTeX article. Latin Modern (LaTeX's own face),
+   text justified and hyphenated, paragraphs indented rather than spaced, a
+   \maketitle title with \today under it, numbered sections, the menu as a
+   table of contents, figures with numbered captions, raised footnote marks
+   under the short rule, booktabs rules, \fbox where something is chosen, and
+   the end-of-proof box after the last word of each page.
+   The nod to OpenAI's Navier–Stokes blow-up figure (streamlines spiralling in
+   around an axis, on white): the logo drawn as its streamlines are; its
+   colours for hyperref's links (royal blue within the site, turquoise with
+   a small raised arrow for links elsewhere) and its orange core for the
+   end-of-proof box; and the instrument bubbles labelled the way it labels
+   its streamlines, grey sans with a thin line.
+   Everything is scoped to :root[data-theme="latex"]; the default theme is untouched.
+   The fonts are LaTeX.css's Latin Modern Roman and the computer-modern
+   package's CMU Typewriter, from jsDelivr (GUST and OFL licences), and are
+   only fetched while something in the theme uses them. */
+
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: normal;
+  font-weight: normal;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/latex.css@1.14.0/fonts/LM-regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: italic;
+  font-weight: normal;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/latex.css@1.14.0/fonts/LM-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: normal;
+  font-weight: bold;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/latex.css@1.14.0/fonts/LM-bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Latin Modern';
+  font-style: italic;
+  font-weight: bold;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/latex.css@1.14.0/fonts/LM-bold-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'CMU Typewriter Text';
+  font-style: normal;
+  font-weight: normal;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/fonts/cmu-typewriter-text-500-roman.woff2') format('woff2');
+}
+
+:root[data-theme="latex"] {
+  --tx-ink: #000;
+  --tx-quiet: #555;              /* counts and the like: quieter on a screen than on paper */
+  --tx-blue: #2a5fc4;            /* the figure's royal blue streamlines: links */
+  --tx-teal: #127f94;            /* its turquoise, darkened to read: links elsewhere, and under the pointer */
+  --tx-orange: #d9893a;          /* its orange core: the end-of-proof box */
+  --tx-label: #2f3a3c;           /* its labels ("inward spiral", "axial stretching") */
+  --tx-leader: #9fadab;          /* and the thin lines to what they label */
+  --tx-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --tx-rule: 1px solid var(--tx-ink);   /* LaTeX's 0.4pt rules */
+  --tx-serif: 'Latin Modern', 'Latin Modern Roman', 'CMU Serif', 'Computer Modern Serif', Georgia, serif;
+  --tx-mono: 'CMU Typewriter Text', 'Latin Modern Mono', ui-monospace, monospace;
+  --primary: var(--tx-blue);
+  --secondary: var(--tx-teal);
+  --black: var(--tx-ink);
+  --lightGray: #cfcfcf;
+  --lightPrimary: rgba(60, 196, 212, .28);
+  --pulseA: #eeeeee;             /* loading placeholders */
+  --pulseB: #ffffff;
+  --hubBg: #ffffff;
+  color-scheme: light;
+}
+
+:root[data-theme="latex"] body {
+  background: #fff;
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .App {
+  font-family: var(--tx-serif);
+  color: var(--tx-ink);
+}
+
+/* the title, as \maketitle sets it: \LARGE, upright, centred over the text,
+   and under it the date, \today (Theme.tsx), as it is with no \date given */
+:root[data-theme="latex"] .header, :root[data-theme="latex"] .mobile-header {
+  font-family: var(--tx-serif);
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+:root[data-theme="latex"] .header {
+  padding-top: .1rem;
+  font-size: 2rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+:root[data-theme="latex"] .header::after, :root[data-theme="latex"] .mobile-header::after {
+  content: var(--tx-today, none);
+  display: block;
+  margin-top: .75rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+:root[data-theme="latex"] .header a, :root[data-theme="latex"] .mobile-header a {
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .titleY {
+  color: inherit;
+}
+
+/* the logo, drawn as the figure draws its streamlines (tools/latex-logo):
+   a picture from another program set in the paper, as figures are. Its own
+   picture is moved out of sight and the drawing shown behind it. */
+:root[data-theme="latex"] .logo img, :root[data-theme="latex"] .hubLogo {
+  object-position: -9999px 0;
+  background: var(--tx-logo) center / contain no-repeat;
+  border-radius: 0;
+  filter: none;
+  box-shadow: none;
+}
+
+:root[data-theme="latex"] .logo img {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-top: 2px;
+}
+
+/* the menu: the table of contents. "Contents" as \section*, then each page as
+   a numbered section; the page you're on is boxed, as hyperref boxes a link */
+:root[data-theme="latex"] .navbar {
+  counter-reset: toc;
+  font-family: var(--tx-serif);
+  font-size: 1.05rem;
+  line-height: 1.6rem;
+}
+
+:root[data-theme="latex"] .navbar::before {
+  content: 'Contents';
+  display: block;
+  margin: -.2rem 0 .55rem;
+  font-weight: bold;
+  font-size: 1.2em;
+}
+
+:root[data-theme="latex"] .navbar .navlink:first-child {
+  margin-top: 0;
+}
+
+:root[data-theme="latex"] .navlink {
+  counter-increment: toc;
+}
+
+:root[data-theme="latex"] .navlink a {
+  padding: 0 .3em;
+  margin-left: -.3em;
+  font-weight: bold;
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .navlink a:hover {
+  color: var(--tx-teal);
+}
+
+:root[data-theme="latex"] .navlink a.active {
+  color: var(--tx-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--tx-blue);
+}
+
+:root[data-theme="latex"] .navlink a .activeDot, :root[data-theme="latex"] .navlink a.active .activeDot {
+  width: 1.6em;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+}
+
+:root[data-theme="latex"] .navlink a .activeDot::before {
+  content: counter(toc);
+}
+
+/* the text: Latin Modern, justified and hyphenated, each paragraph indented
+   except the first after a heading, and no space between them */
+:root[data-theme="latex"] .content {
+  counter-reset: section figure;
+  font-family: var(--tx-serif);
+  font-size: 1.15rem;
+  line-height: 1.5;
+  color: var(--tx-ink);
+}
+
+/* (only running text: lists of works and the like stay ragged) */
+:root[data-theme="latex"] .content p, :root[data-theme="latex"] .content li {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+:root[data-theme="latex"] .content p {
+  margin: 0;
+  text-indent: 1.5em;
+}
+
+/* an address can't be broken, so a line ending in one would be stretched
+   across the page: those paragraphs are set ragged right, as \raggedright */
+:root[data-theme="latex"] .content p:has(.obEmail) {
+  text-align: left;
+}
+
+:root[data-theme="latex"] .content p:first-child, :root[data-theme="latex"] .content p:first-of-type,
+:root[data-theme="latex"] .content h2 + p, :root[data-theme="latex"] .content h3 + p, :root[data-theme="latex"] .content hr + p,
+:root[data-theme="latex"] .content li p, :root[data-theme="latex"] .content blockquote p,
+:root[data-theme="latex"] .footnotes p, :root[data-theme="latex"] .content p:has(> img) {
+  text-indent: 0;
+}
+
+/* \section and \subsection: bold, numbered, set flush left */
+:root[data-theme="latex"] .content h2, :root[data-theme="latex"] .content h3 {
+  font-family: var(--tx-serif);
+  font-weight: bold;
+  text-align: left;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+
+:root[data-theme="latex"] .content h2:not(.blogTitle) {
+  counter-increment: section;
+  counter-reset: subsection;
+  margin: 2.1em 0 .8em;
+  font-size: 1.44em;
+  line-height: 1.25;
+}
+
+:root[data-theme="latex"] .content h3 {
+  counter-increment: subsection;
+  margin: 1.8em 0 .6em;
+  font-size: 1.2em;
+  line-height: 1.3;
+}
+
+:root[data-theme="latex"] .content h2:not(.blogTitle)::before {
+  content: counter(section);
+  margin-right: 1em;
+}
+
+:root[data-theme="latex"] .content h3::before {
+  content: counter(section) "." counter(subsection);
+  margin-right: 1em;
+}
+
+/* hyperref's coloured links */
+:root[data-theme="latex"] .content a {
+  color: var(--tx-blue);
+  font-weight: normal;
+}
+
+:root[data-theme="latex"] .content a[href^="http"] {
+  color: var(--tx-teal);
+}
+
+:root[data-theme="latex"] .content a:hover {
+  color: var(--tx-teal);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .15em;
+}
+
+:root[data-theme="latex"] .content a:focus-visible, :root[data-theme="latex"] .navlink a:focus-visible {
+  outline: 1px solid var(--tx-blue);
+  outline-offset: 1px;
+}
+
+/* links to other sites marked with a small arrow, LaTeX's \nearrow raised
+   like a footnote mark, in place of the site's icon (the same rule in
+   App.css draws it; this makes it smaller and higher) */
+:root[data-theme="latex"] .content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg)) {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23127f94' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 19.5 L19 5'/%3E%3Cpath d='M10.5 5.3 C14.2 5.6 16.8 5.4 19.2 4.8 C18.6 7.2 18.4 9.8 18.7 13.5'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="latex"] .content a[href^="http"]:not([href*="//june.gripe"]):not([href*="//www.june.gripe"]):not([href*="//hodori0719.github.io"]):not([href*="//localhost"]):not(:has(i, img, svg))::after {
+  padding-left: .62em;
+  background: var(--icon) no-repeat right 18% / .52em;
+}
+
+:root[data-theme="latex"] .content ul, :root[data-theme="latex"] .content ol {
+  padding-left: 2.2em;
+}
+
+/* the quote environment */
+:root[data-theme="latex"] .content blockquote {
+  margin: 1em 2.2em;
+  padding: 0;
+  border: 0;
+}
+
+:root[data-theme="latex"] .content hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: var(--tx-rule);
+}
+
+/* booktabs: heavier rules at the top and bottom, a light one under the head,
+   no lines down */
+:root[data-theme="latex"] .content table {
+  margin: 1.5em auto;
+  border-collapse: collapse;
+  border-top: 2px solid var(--tx-ink);
+  border-bottom: 2px solid var(--tx-ink);
+}
+
+:root[data-theme="latex"] .content thead th {
+  border-bottom: var(--tx-rule);
+}
+
+:root[data-theme="latex"] .content th, :root[data-theme="latex"] .content td {
+  padding: .3em .8em;
+  text-align: left;
+}
+
+/* verbatim: typewriter, black on white */
+:root[data-theme="latex"] .content code {
+  padding: 0;
+  background: none;
+  font-family: var(--tx-mono);
+  font-size: .95em;
+}
+
+:root[data-theme="latex"] .content pre::before {
+  display: none;
+}
+
+:root[data-theme="latex"] .content .codeBox, :root[data-theme="latex"] .content .codeBox span {
+  background: none !important;
+  color: var(--tx-ink) !important;
+  font-family: var(--tx-mono) !important;
+  text-shadow: none !important;
+}
+
+:root[data-theme="latex"] .content .codeBox, :root[data-theme="latex"] .content .codeBox:hover {
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+
+/* figures: centred, with a numbered caption (from the picture's alt text) */
+:root[data-theme="latex"] .content p:has(> img) {
+  text-align: center;
+}
+
+:root[data-theme="latex"] .content p > img {
+  display: block;
+  margin: 1.2em auto 0;
+}
+
+:root[data-theme="latex"] .picCaption {
+  counter-increment: figure;
+  display: block;
+  margin: .5em auto 1.3em;
+  text-align: center;
+}
+
+:root[data-theme="latex"] .picCaption::before {
+  content: "Figure " counter(figure) ": ";
+}
+
+/* footnotes: \footnotesize under the short rule */
+:root[data-theme="latex"] .footnotes {
+  position: relative;
+  margin-top: 2.5rem;
+  padding-top: .9rem;
+  border-top: 0;
+  font-size: .85em;
+  line-height: 1.45;
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .footnotes::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 33%;
+  border-top: var(--tx-rule);
+}
+
+/* each note marked with its number raised, as \footnote sets them */
+:root[data-theme="latex"] .footnotes ol {
+  padding-left: 1.4em;
+  list-style: none;
+  counter-reset: footnote;
+}
+
+:root[data-theme="latex"] .footnotes li {
+  position: relative;
+  counter-increment: footnote;
+}
+
+:root[data-theme="latex"] .footnotes li::before {
+  content: counter(footnote);
+  position: absolute;
+  right: calc(100% + .25em);
+  top: -.4em;
+  font-size: .7em;
+}
+
+/* posts: titles as \subsection*, dates in italics */
+:root[data-theme="latex"] .content .pageTitle {
+  padding-top: 0;
+  border-top: 0;
+  margin-block-end: 2.4rem;
+}
+
+:root[data-theme="latex"] .blogEntry {
+  align-items: baseline;
+}
+
+:root[data-theme="latex"] .content .blogTitle {
+  margin: 0;
+  font-size: 1.25em;
+  line-height: 1.3;
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] a.blogEntry:hover .blogTitle,
+:root[data-theme="latex"] .pageTitle:has(.portalLink:hover, .portalLink:focus-visible) .blogTitle {
+  color: var(--tx-blue);
+}
+
+:root[data-theme="latex"] .blogTime {
+  font-family: var(--tx-serif);
+  font-style: italic;
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .metadata {
+  margin-top: .6rem;
+}
+
+:root[data-theme="latex"] .portalLink:hover::after,
+:root[data-theme="latex"] .portalLink:focus-visible::after,
+:root[data-theme="latex"] .pageTitle:has(.blogEntry:hover, .blogEntry:focus-visible) .portalLink::after {
+  box-shadow: inset 0 0 0 1px var(--tx-blue);
+}
+
+:root[data-theme="latex"] .readLabel {
+  border-radius: 0;
+  background: #fff;
+  color: var(--tx-ink);
+  box-shadow: inset 0 0 0 1px var(--tx-ink);
+  font-family: var(--tx-serif);
+  font-size: .85rem;
+}
+
+:root[data-theme="latex"] .lockedEntry .blogTitle, :root[data-theme="latex"] .lockIcon {
+  color: var(--tx-quiet);
+}
+
+:root[data-theme="latex"] .lockedPost > .lockIcon {
+  color: var(--tx-quiet);
+}
+
+:root[data-theme="latex"] .lockedPost h2 {
+  margin: 0;
+  font-size: 1.44em;
+}
+
+/* search and sort: rules to write on; tags \fbox-ed when chosen, their counts
+   as superscripts */
+:root[data-theme="latex"] .entryControls {
+  margin-bottom: 2.4rem;
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-family: var(--tx-serif);
+  font-size: 1rem;
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .entrySearch, :root[data-theme="latex"] .entrySort {
+  height: 2rem;
+  border: 0;
+  border-bottom: var(--tx-rule);
+  border-radius: 0;
+}
+
+:root[data-theme="latex"] .entrySearch {
+  padding: 0 .1rem;
+}
+
+:root[data-theme="latex"] .entrySearch:focus-within, :root[data-theme="latex"] .entrySort:focus-within {
+  border-color: var(--tx-blue);
+  color: var(--tx-blue);
+}
+
+:root[data-theme="latex"] .entrySearch input, :root[data-theme="latex"] .entrySortValue {
+  font-family: var(--tx-serif);
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .entrySearch input::placeholder {
+  font-style: italic;
+  color: var(--tx-quiet);
+}
+
+:root[data-theme="latex"] .entryCount, :root[data-theme="latex"] .entrySortLabel {
+  font-style: italic;
+  color: var(--tx-quiet);
+}
+
+:root[data-theme="latex"] .entryTags {
+  column-gap: .5rem;
+}
+
+:root[data-theme="latex"] .entryTag {
+  padding: 0 .3em;
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .entryTag .activeDot {
+  display: none;
+}
+
+:root[data-theme="latex"] .entryTag:hover:not(:disabled) {
+  color: var(--tx-teal);
+}
+
+:root[data-theme="latex"] .entryTag.active {
+  color: var(--tx-ink);
+  box-shadow: inset 0 0 0 1px var(--tx-ink);
+}
+
+:root[data-theme="latex"] .entryTagCount {
+  margin-left: .1em;
+  font-size: .7em;
+  vertical-align: .55em;
+  color: var(--tx-quiet);
+}
+
+/* instrument bubbles: labelled as the figure labels its streamlines, grey
+   sans on white, with a thin line down to the instruments. (A thin frame too:
+   unlike the figure's labels, these sit over the text above.) */
+:root[data-theme="latex"] .instGroup {
+  text-decoration-color: #999;
+}
+
+:root[data-theme="latex"] .instGroup:hover, :root[data-theme="latex"] .instGroup:focus-visible {
+  color: var(--tx-teal);
+  text-decoration-color: var(--tx-teal);
+}
+
+:root[data-theme="latex"] .instGroup::after {
+  bottom: calc(100% + .6rem);
+  transform: none;
+  padding: .3rem .55rem;
+  border-radius: 0;
+  background: #fff;
+  color: var(--tx-label);
+  box-shadow: 0 0 0 1px var(--tx-leader);
+  font-family: var(--tx-sans);
+  font-size: .8rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+:root[data-theme="latex"] .instGroup::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  height: .6rem;
+  border-left: 1px solid var(--tx-leader);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .15s, visibility .15s;
+  z-index: 10;
+}
+
+:root[data-theme="latex"] .instGroup:hover::before, :root[data-theme="latex"] .instGroup:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+:root[data-theme="latex"] .instCode:hover .instGroup:not(:hover)::before {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+@media (hover: none) {
+  :root[data-theme="latex"] .instGroup:focus::before {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+/* the end of each page: the end-of-proof box, flush right on the last line */
+:root[data-theme="latex"] .pageEnd::after {
+  content: '\25A1';
+  float: right;
+  margin-left: 1em;
+  color: var(--tx-orange);
+  font-style: normal;
+}
+
+/* forms: rules to write on, a boxed button */
+:root[data-theme="latex"] form textarea, :root[data-theme="latex"] form input {
+  border: 0;
+  border-bottom: var(--tx-rule);
+  border-radius: 0;
+  font-family: var(--tx-serif);
+}
+
+:root[data-theme="latex"] form textarea:focus, :root[data-theme="latex"] form input:focus {
+  outline: none;
+  border-color: var(--tx-blue);
+}
+
+:root[data-theme="latex"] form button {
+  border-radius: 0;
+  background: #fff;
+  color: var(--tx-ink);
+  box-shadow: inset 0 0 0 1px var(--tx-ink);
+  font-family: var(--tx-serif);
+}
+
+:root[data-theme="latex"] form button:hover {
+  background: #fff;
+  color: var(--tx-blue);
+  box-shadow: inset 0 0 0 1px var(--tx-blue);
+}
+
+/* the footer */
+:root[data-theme="latex"] .copyright {
+  color: var(--tx-ink);
+}
+
+:root[data-theme="latex"] .links svg {
+  fill: var(--tx-quiet);
+}
+
+:root[data-theme="latex"] .links a:hover svg {
+  fill: var(--tx-blue);
+}
+
+:root[data-theme="latex"] ::selection {
+  background: var(--lightPrimary);
+}
+
+/* the hub: a white page */
+:root[data-theme="latex"] .hub {
+  color: var(--tx-ink);
+  font-family: var(--tx-serif);
+}
+
+:root[data-theme="latex"] .hubGroupName {
+  font-style: italic;
+  font-size: .95rem;
+  opacity: .75;
+}
+
+:root[data-theme="latex"] .hubTheme {
+  font-size: .95rem;
+}
+
+:root[data-theme="latex"] .hubPreview {
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}
+
+:root[data-theme="latex"] .hubTheme:hover .hubPreview {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18), 0 6px 14px rgba(0, 0, 0, .12);
+}
+
+/* the email's copy and check icons, recoloured */
+:root[data-theme="latex"] .obEmail { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a5fc4' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+:root[data-theme="latex"] .obEmail:hover, :root[data-theme="latex"] .obEmail:focus-visible { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23127f94' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+:root[data-theme="latex"] .obEmail.copied { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23127f94' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+
+:root[data-theme="latex"] .obEmail {
+  font-weight: normal;
+}
+
+@media (max-width: 768px) {
+  :root[data-theme="latex"] .sidebar {
+    width: 100%;
+  }
+  :root[data-theme="latex"] .mobile-header {
+    flex-direction: column;
+    align-items: center;
+    height: auto;
+    margin-bottom: 2rem;
+    font-size: 1.85rem !important;
+    line-height: 1.2;
+  }
+  :root[data-theme="latex"] .mobile-header::after {
+    margin-top: .6rem;
+    font-size: 1.15rem;
+  }
+  /* the contents across the screen, without its heading */
+  :root[data-theme="latex"] .navbar::before {
+    display: none;
+  }
+  :root[data-theme="latex"] .navlink a {
+    flex-direction: row;
+  }
+  :root[data-theme="latex"] .navlink a .activeDot {
+    width: auto;
+    margin-right: .45em;
+  }
+  :root[data-theme="latex"] .content {
+    font-size: 1.1rem;
+    line-height: 1.5;
+  }
+}

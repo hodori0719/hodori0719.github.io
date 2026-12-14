@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The LaTeX theme's logo</title>
+<!--
+  Draws the logo (src/logo.svg) the way OpenAI's Navier–Stokes blow-up figure
+  draws its streamlines: each stroke a shaded tube, coloured by its distance
+  from the vortex's axis (here the Y's stem): orange at the core, then blue,
+  then cyan further out. Run by bake.mjs, which saves window.__png as
+  public/assets/latex-logo.png. Nothing is drawn by hand: the tubes are the
+  logo's own outline, given depth by its distance from the edges.
+-->
+<body style="margin:0;background:#fff">
+<canvas id="out"></canvas>
+<script>
+const SIZE = 288;                  // the PNG: the hub shows it at 4.5rem
+const SS = 4;                      // drawn this many times larger, then scaled down
+const N = SIZE * SS, k = N / 400;  // the logo is 400 units across
+const AXIS = 233.5;                // the stem's centre line, in logo units
+const R = 20 * k;                  // the tubes' radius (the strokes are 40 wide)
+// colour by distance from the axis, in logo units (the figure's core, middle, outside)
+const STOPS = [[0, '#e0a465'], [24, '#d1945a'], [42, '#2d62c8'], [95, '#3b82d6'], [140, '#3aaedb'], [185, '#5fd0e6']]
+  .map(([r, c]) => [r, [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))]);
+const LIGHT = [-.5, -.65, .6];     // from the upper left, towards the viewer
+const AMBIENT = .46, DIFFUSE = .64, SPECULAR = .34, SHINE = 20;
+const SMOOTH = 18;                 // blur radius for the surface (hides small jogs in the outline)
+
+const colourAt = rho => {
+  if (rho <= STOPS[0][0]) return STOPS[0][1];
+  for (let i = 1; i < STOPS.length; i++) if (rho <= STOPS[i][0]) {
+    const [r0, c0] = STOPS[i - 1], [r1, c1] = STOPS[i], t = (rho - r0) / (r1 - r0), s = t * t * (3 - 2 * t);
+    return c0.map((v, j) => v + (c1[j] - v) * s);
+  }
+  return STOPS[STOPS.length - 1][1];
+};
+
+// squared distance transform in one dimension (Felzenszwalb & Huttenlocher)
+function dt1(f, n) {
+  const d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  let j = 0; v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+  for (let q = 1; q < n; q++) {
+    let s;
+    do { const p = v[j]; s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); if (s <= z[j]) j--; else break; } while (j >= 0);
+    j++; v[j] = q; z[j] = s; z[j + 1] = Infinity;
+  }
+  j = 0;
+  for (let q = 0; q < n; q++) { while (z[j + 1] < q) j++; const p = v[j]; d[q] = (q - p) * (q - p) + f[p]; }
+  return d;
+}
+
+// for each pixel, the distance to the nearest pixel that isn't `inside`
+function distance(inside) {
+  const g = new Float64Array(N * N), col = new Float64Array(N), row = new Float64Array(N);
+  for (let x = 0; x < N; x++) {
+    for (let y = 0; y < N; y++) col[y] = inside[y * N + x] ? 1e20 : 0;
+    const d = dt1(col, N); for (let y = 0; y < N; y++) g[y * N + x] = d[y];
+  }
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) row[x] = g[y * N + x];
+    const d = dt1(row, N); for (let x = 0; x < N; x++) g[y * N + x] = Math.sqrt(d[x]);
+  }
+  return g;
+}
+
+function blur(src, rad) {
+  const w = []; let sum = 0;
+  for (let j = -rad; j <= rad; j++) { const v = Math.exp(-j * j / (2 * (rad / 2) ** 2)); w.push(v); sum += v; }
+  w.forEach((v, j) => w[j] = v / sum);
+  const tmp = new Float64Array(N * N), out = new Float64Array(N * N), at = v => Math.min(N - 1, Math.max(0, v));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 0; for (let j = -rad; j <= rad; j++) a += w[j + rad] * src[y * N + at(x + j)]; tmp[y * N + x] = a; }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 0; for (let j = -rad; j <= rad; j++) a += w[j + rad] * tmp[at(y + j) * N + x]; out[y * N + x] = a; }
+  return out;
+}
+
+window.__done = fetch('../../src/logo.svg').then(r => r.text()).then(text => {
+  // the white strokes (the disc behind them is left out)
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml');
+  const strokes = [...svg.querySelectorAll('path')].find(p => /^#fff/i.test(p.getAttribute('fill'))).getAttribute('d');
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d');
+  g.scale(k, k); g.fillStyle = '#fff'; g.fill(new Path2D(strokes));
+  const cov = g.getImageData(0, 0, N, N).data;
+
+  // each tube's height over the page: a half circle across it, from its
+  // distance to the strokes' sides. The disc's edge, which cuts the strokes
+  // off, isn't a side, so the tubes run straight on to it.
+  const inside = new Uint8Array(N * N), stroke = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, ux = (x + .5) / k - 200, uy = (y + .5) / k - 200;
+    stroke[i] = cov[i * 4 + 3] > 127;
+    inside[i] = stroke[i] || ux * ux + uy * uy > 199 * 199;
+  }
+  const e = distance(inside);
+  let h = new Float64Array(N * N);
+  for (let i = 0; i < N * N; i++) if (stroke[i]) { const t = Math.min(e[i] - .5, R); h[i] = Math.sqrt(Math.max(0, R * R - (R - t) * (R - t))); }
+  h = blur(h, SMOOTH);
+
+  // lit from the upper left: diffuse, a soft highlight, a little darker at the rims
+  const ln = Math.hypot(...LIGHT), L = LIGHT.map(v => v / ln);
+  const hv = [L[0], L[1], L[2] + 1], hn = Math.hypot(...hv), H = hv.map(v => v / hn);
+  const big = g.createImageData(N, N), o = big.data;
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const i = y * N + x, a = cov[i * 4 + 3];
+    if (!a) continue;
+    let nx = -(h[i + 1] - h[i - 1]) / 2, ny = -(h[i + N] - h[i - N]) / 2, nz = 1;
+    const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+    const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    const spec = Math.pow(Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]), SHINE) * SPECULAR;
+    const base = colourAt(Math.abs(x / k - AXIS)), rim = .78 + .22 * nz;
+    for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.min(255, base[j] * (AMBIENT + DIFFUSE * dif) * rim + 255 * spec);
+    o[i * 4 + 3] = a;
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); g.putImageData(big, 0, 0);
+  const out = document.getElementById('out'); out.width = out.height = SIZE;
+  const og = out.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, 0, 0, SIZE, SIZE);
+  window.__png = out.toDataURL('image/png');
+});
+</script>
+</body>

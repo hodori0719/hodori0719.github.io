@@ -1403,6 +1403,25 @@ html.hubCovered .App, html.hubCovered .themeBackdropFlow {
   transition: opacity .2s, text-decoration-color .2s;
 }
 
+/* LaTeX's name, set as its logo (in any theme's hub). The letters are moved
+   rather than vertical-aligned, which would make the line taller and push the
+   current theme's underline out of the row. */
+.texLogo .texA, .texLogo .texE {
+  position: relative;
+  text-transform: uppercase;
+}
+
+.texLogo .texA {
+  top: -.25em;
+  margin: 0 -.15em 0 -.36em;
+  font-size: .75em;
+}
+
+.texLogo .texE {
+  top: .5ex;
+  margin: 0 -.115em 0 -.1667em;
+}
+
 .hubTheme:hover .hubName {
   opacity: 1;
 }

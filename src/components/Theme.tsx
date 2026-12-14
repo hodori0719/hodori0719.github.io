@@ -13,6 +13,7 @@ import { usePrivate } from './Private';
 // To add a theme: write the stylesheet, import it in App.tsx, add an entry here.
 type ThemeConfig = {
     name: string,
+    label?: React.ReactNode,         // its name as the hub sets it, if that's more than text
     mode: 'Light' | 'Dark',
     preview: string,                 // CSS background for its card in the theme hub
     themeColor: string,              // browser chrome tint (<meta name="theme-color">)
@@ -25,6 +26,17 @@ type ThemeConfig = {
 // while it's off, <html data-theme-off> lists its id, which the theme's
 // stylesheet checks.
 type ThemeOption = { id: string, label: string };
+
+// LaTeX's card in the hub: the start of an article. Its title, a numbered
+// section and text, a link in each of the theme's two link colours, and the
+// end-of-proof box.
+const LATEX_PAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 144">
+<g fill="#111"><rect x="30" y="15" width="56" height="5"/><rect x="14" y="40" width="4" height="4"/><rect x="22" y="40" width="36" height="4"/><rect x="14" y="101" width="8" height="3.5"/><rect x="26" y="101" width="28" height="3.5"/></g>
+<rect x="41" y="25" width="34" height="2.5" fill="#666"/>
+<g fill="#a3a3a3"><rect x="14" y="51" width="88" height="2"/><rect x="14" y="57" width="88" height="2"/><rect x="14" y="63" width="88" height="2"/><rect x="14" y="69" width="50" height="2"/><rect x="20" y="75" width="82" height="2"/><rect x="14" y="81" width="88" height="2"/><rect x="14" y="87" width="64" height="2"/><rect x="14" y="111" width="88" height="2"/><rect x="14" y="117" width="88" height="2"/><rect x="14" y="123" width="42" height="2"/></g>
+<rect x="44" y="57" width="20" height="2" fill="#2a5fc4"/><rect x="58" y="81" width="24" height="2" fill="#127f94"/>
+<rect x="96.5" y="121.5" width="5" height="5" fill="none" stroke="#d9893a"/>
+</svg>`;
 
 export const THEMES = {
     default: {
@@ -72,18 +84,19 @@ export const THEMES = {
         preview: 'radial-gradient(circle, #ffd0e1 0 5px, transparent 5.5px) 0 0 / 22px 22px, radial-gradient(circle, #ffd0e1 0 5px, transparent 5.5px) 11px 11px / 22px 22px, #fffaf3',
         fonts: 'https://fonts.googleapis.com/css2?family=Coming+Soon&family=Montserrat:wght@900&family=Zen+Maru+Gothic:wght@500;700&family=DotGothic16&display=swap',
     },
-    gracidea: {
-        name: 'Gracidea',
+    latex: {
+        name: 'LaTeX',
+        // its logo: the A raised and small, the E lowered (.texLogo in App.css)
+        label: <span className='texLogo'>L<span className='texA'>a</span>T<span className='texE'>e</span>X</span>,
         mode: 'Light',
-        themeColor: '#88c880',
-        // a window on the wallpaper
-        preview: `linear-gradient(#f9faf9, #f9faf9) 50% 46% / 60% 26% no-repeat, linear-gradient(#bbe4df, #bbe4df) 50% 46% / 68% 31% no-repeat, linear-gradient(#455a72, #455a72) 50% 46% / 72% 33% no-repeat, url("${process.env.PUBLIC_URL}/assets/gracidea-forest.svg") 0 0 / 32px 32px, #88c880`,
-        fonts: 'https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;700&display=swap',
-        // the games' Forest box wallpaper and the sprites, by tools/gracidea-art
+        themeColor: '#ffffff',
+        preview: `url("data:image/svg+xml,${encodeURIComponent(LATEX_PAGE)}") center / cover, #fff`,
+        // its fonts are in its stylesheet (latex.css). The logo drawn as the
+        // figure's streamlines (tools/latex-logo), and the date under the
+        // title, as \maketitle prints \today.
         vars: {
-            '--gr-wallpaper': `url("${process.env.PUBLIC_URL}/assets/gracidea-forest.svg")`,
-            '--gr-icons': `url("${process.env.PUBLIC_URL}/assets/gracidea-icons.png")`,
-            '--gr-logo': `url("${process.env.PUBLIC_URL}/assets/gracidea-logo.png")`,
+            '--tx-logo': `url("${process.env.PUBLIC_URL}/assets/latex-logo.png")`,
+            '--tx-today': JSON.stringify(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })),
         },
     },
 } satisfies Record<string, ThemeConfig>;
@@ -306,7 +319,7 @@ const HubRow = ({ ids, current, onChoose }: { ids: Theme[], current: Theme, onCh
                         onClick={() => onChoose(id)}
                     >
                         <span className='hubPreview' aria-hidden='true' style={{ background: config(id).preview }} />
-                        <span className='hubName'>{config(id).name}</span>
+                        <span className='hubName'>{config(id).label ?? config(id).name}</span>
                     </button>
                 </li>
             )))}
