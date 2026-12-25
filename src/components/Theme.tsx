@@ -13,7 +13,6 @@ import { usePrivate } from './Private';
 // To add a theme: write the stylesheet, import it in App.tsx, add an entry here.
 type ThemeConfig = {
     name: string,
-    label?: React.ReactNode,         // its name as the hub sets it, if that's more than text
     mode: 'Light' | 'Dark',
     preview: string,                 // CSS background for its card in the theme hub
     themeColor: string,              // browser chrome tint (<meta name="theme-color">)
@@ -86,8 +85,6 @@ export const THEMES = {
     },
     latex: {
         name: 'LaTeX',
-        // its logo: the A raised and small, the E lowered (.texLogo in App.css)
-        label: <span className='texLogo'>L<span className='texA'>a</span>T<span className='texE'>e</span>X</span>,
         mode: 'Light',
         themeColor: '#ffffff',
         preview: `url("data:image/svg+xml,${encodeURIComponent(LATEX_PAGE)}") center / cover, #fff`,
@@ -319,7 +316,7 @@ const HubRow = ({ ids, current, onChoose }: { ids: Theme[], current: Theme, onCh
                         onClick={() => onChoose(id)}
                     >
                         <span className='hubPreview' aria-hidden='true' style={{ background: config(id).preview }} />
-                        <span className='hubName'>{config(id).label ?? config(id).name}</span>
+                        <span className='hubName'>{config(id).name}</span>
                     </button>
                 </li>
             )))}

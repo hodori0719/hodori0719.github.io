@@ -5,9 +5,10 @@
   Draws the logo (src/logo.svg) the way OpenAI's Navier–Stokes blow-up figure
   draws its streamlines: each stroke a shaded tube, coloured by its distance
   from the vortex's axis (here the Y's stem): orange at the core, then blue,
-  then cyan further out. Run by bake.mjs, which saves window.__png as
-  public/assets/latex-logo.png. Nothing is drawn by hand: the tubes are the
-  logo's own outline, given depth by its distance from the edges.
+  then cyan further out. The disc's edge, where the strokes end, is a thinner
+  tube in the outermost cyan, framing them. Run by bake.mjs, which saves
+  window.__png as public/assets/latex-logo.png. Nothing is drawn by hand: the
+  tubes are the logo's own outline, given depth by its distance from the edges.
 -->
 <body style="margin:0;background:#fff">
 <canvas id="out"></canvas>
@@ -17,6 +18,8 @@ const SS = 4;                      // drawn this many times larger, then scaled 
 const N = SIZE * SS, k = N / 400;  // the logo is 400 units across
 const AXIS = 233.5;                // the stem's centre line, in logo units
 const R = 20 * k;                  // the tubes' radius (the strokes are 40 wide)
+const RING = 6;                    // the disc's edge as a tube: its radius, in logo units
+const RING_COLOUR = [0x3a, 0xae, 0xdb];
 // colour by distance from the axis, in logo units (the figure's core, middle, outside)
 const STOPS = [[0, '#e0a465'], [24, '#d1945a'], [42, '#2d62c8'], [95, '#3b82d6'], [140, '#3aaedb'], [185, '#5fd0e6']]
   .map(([r, c]) => [r, [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))]);
@@ -80,34 +83,42 @@ window.__done = fetch('../../src/logo.svg').then(r => r.text()).then(text => {
   g.scale(k, k); g.fillStyle = '#fff'; g.fill(new Path2D(strokes));
   const cov = g.getImageData(0, 0, N, N).data;
 
-  // each tube's height over the page: a half circle across it, from its
-  // distance to the strokes' sides. The disc's edge, which cuts the strokes
-  // off, isn't a side, so the tubes run straight on to it.
-  const inside = new Uint8Array(N * N), stroke = new Uint8Array(N * N);
+  // the strokes, which stop at the ring, and the ring round the disc's edge
+  const RIN = 200 - 2 * RING;
+  const inside = new Uint8Array(N * N), stroke = new Uint8Array(N * N), ring = new Uint8Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x, ux = (x + .5) / k - 200, uy = (y + .5) / k - 200;
-    stroke[i] = cov[i * 4 + 3] > 127;
-    inside[i] = stroke[i] || ux * ux + uy * uy > 199 * 199;
+    const i = y * N + x, rr = Math.hypot((x + .5) / k - 200, (y + .5) / k - 200);
+    stroke[i] = cov[i * 4 + 3] > 127 && rr < RIN;
+    ring[i] = rr >= RIN && rr <= 200;
+    inside[i] = stroke[i] || ring[i];
   }
-  const e = distance(inside);
+  // each tube's height over the page: a half circle across it, from its
+  // distance to its sides (the ring's, a smaller circle)
+  const e = distance(inside), RP = RING * k;
   let h = new Float64Array(N * N);
-  for (let i = 0; i < N * N; i++) if (stroke[i]) { const t = Math.min(e[i] - .5, R); h[i] = Math.sqrt(Math.max(0, R * R - (R - t) * (R - t))); }
+  for (let i = 0; i < N * N; i++) {
+    if (stroke[i]) { const t = Math.min(e[i] - .5, R); h[i] = Math.sqrt(Math.max(0, R * R - (R - t) * (R - t))); }
+    else if (ring[i]) { const t = Math.min(e[i] - .5, RP); h[i] = Math.sqrt(Math.max(0, RP * RP - (RP - t) * (RP - t))); }
+  }
   h = blur(h, SMOOTH);
+  // the ring's colour, blended into the strokes where they meet it
+  const ringness = blur(Float64Array.from(ring), SMOOTH);
 
   // lit from the upper left: diffuse, a soft highlight, a little darker at the rims
   const ln = Math.hypot(...LIGHT), L = LIGHT.map(v => v / ln);
   const hv = [L[0], L[1], L[2] + 1], hn = Math.hypot(...hv), H = hv.map(v => v / hn);
   const big = g.createImageData(N, N), o = big.data;
   for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
-    const i = y * N + x, a = cov[i * 4 + 3];
-    if (!a) continue;
+    const i = y * N + x;
+    if (!stroke[i] && !ring[i]) continue;
     let nx = -(h[i + 1] - h[i - 1]) / 2, ny = -(h[i + N] - h[i - N]) / 2, nz = 1;
     const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
     const dif = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
     const spec = Math.pow(Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]), SHINE) * SPECULAR;
-    const base = colourAt(Math.abs(x / k - AXIS)), rim = .78 + .22 * nz;
+    const w = ring[i] ? 1 : ringness[i], c = colourAt(Math.abs(x / k - AXIS));
+    const base = c.map((v, j) => v + (RING_COLOUR[j] - v) * w), rim = .78 + .22 * nz;
     for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.min(255, base[j] * (AMBIENT + DIFFUSE * dif) * rim + 255 * spec);
-    o[i * 4 + 3] = a;
+    o[i * 4 + 3] = 255;
   }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N); g.putImageData(big, 0, 0);
   const out = document.getElementById('out'); out.width = out.height = SIZE;

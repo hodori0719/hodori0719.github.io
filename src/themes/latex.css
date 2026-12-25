@@ -178,7 +178,7 @@
   box-shadow: inset 0 0 0 1px var(--tx-blue);
 }
 
-:root[data-theme="latex"] .navlink a .activeDot, :root[data-theme="latex"] .navlink a.active .activeDot {
+:root[data-theme="latex"] .navlink a .activeDot {
   width: 1.6em;
   height: auto;
   margin: 0;
@@ -354,7 +354,7 @@
 }
 
 /* figures: centred, with a numbered caption (from the picture's alt text) */
-:root[data-theme="latex"] .content p:has(> img) {
+:root[data-theme="latex"] .content p:has(> img), :root[data-theme="latex"] .content p:has(> video) {
   text-align: center;
 }
 
@@ -374,6 +374,28 @@
   content: "Figure " counter(figure) ": ";
 }
 
+/* ...or, when a figure's caption is written after it (.figCaption, from
+   Page.tsx), that caption, numbered in place of the alt text */
+:root[data-theme="latex"] .content p:has(> .figCaption) > .picCaption {
+  display: none;
+}
+
+:root[data-theme="latex"] .content p:has(> .figCaption) {
+  padding-bottom: 1.3em;
+}
+
+:root[data-theme="latex"] .content p:has(> .figCaption) > img, :root[data-theme="latex"] .content p:has(> .figCaption) > video {
+  margin: 1.2em auto .5em;
+}
+
+:root[data-theme="latex"] .figCaption {
+  counter-increment: figure;
+}
+
+:root[data-theme="latex"] .figCaption::before {
+  content: "Figure " counter(figure) ": ";
+}
+
 /* footnotes: \footnotesize under the short rule */
 :root[data-theme="latex"] .footnotes {
   position: relative;
@@ -381,7 +403,7 @@
   padding-top: .9rem;
   border-top: 0;
   font-size: .85em;
-  line-height: 1.45;
+  line-height: 1.35;
   color: var(--tx-ink);
 }
 
@@ -404,6 +426,18 @@
 :root[data-theme="latex"] .footnotes li {
   position: relative;
   counter-increment: footnote;
+}
+
+/* a little more space between notes than between the lines of one (as
+   \footnotesep gives) */
+:root[data-theme="latex"] .footnotes li + li {
+  margin-top: .45em;
+}
+
+/* App.css pulls every first paragraph up 6px (!important), which ran each
+   note (and each item of a loose list) into the one before */
+:root[data-theme="latex"] .content li > p:first-child {
+  margin-top: 0 !important;
 }
 
 :root[data-theme="latex"] .footnotes li::before {
@@ -470,9 +504,26 @@
   color: var(--tx-quiet);
 }
 
-:root[data-theme="latex"] .lockedPost h2 {
+/* the locked page: a centred notice, as in the default theme. Its heading
+   is a title, not a numbered section, and its note isn't justified (these
+   follow, and outrank, the rules for sections and paragraphs) */
+:root[data-theme="latex"] .content .lockedPost h2 {
+  counter-increment: none;
   margin: 0;
   font-size: 1.44em;
+  text-align: center;
+}
+
+:root[data-theme="latex"] .content .lockedPost h2::before {
+  content: none;
+}
+
+:root[data-theme="latex"] .content .lockedPost p {
+  margin-top: .4rem;
+  text-align: center;
+  text-indent: 0;
+  -webkit-hyphens: manual;
+  hyphens: manual;
 }
 
 /* search and sort: rules to write on; tags \fbox-ed when chosen, their counts

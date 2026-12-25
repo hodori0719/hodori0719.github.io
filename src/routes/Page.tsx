@@ -15,6 +15,29 @@ import ExternalLink, { isExternal } from '../components/ExternalLink';
 import usePageTitle from '../components/usePageTitle';
 import { cachedMarkdown, loadMarkdown } from '../components/markdown';
 
+// A picture (or video) with its own caption written after it, in the same
+// paragraph ("![danae](danae.jpg)" then "*Danaë*. Colored pencil on paper."):
+// the words after it are wrapped as its caption, so a theme that numbers
+// figures can use them rather than the alt text. Unstyled, the wrapper changes
+// nothing.
+type HastNode = { type: string, tagName?: string, value?: string, properties?: object, children?: HastNode[] };
+function rehypeFigureCaptions() {
+    const isPicture = (n: HastNode) => n.type === 'element' && n.tagName === 'img';
+    const isBlank = (n: HastNode) => n.type === 'text' && !n.value?.trim();
+    const visit = (node: HastNode) => {
+        const kids = node.children;
+        if (!kids) return;
+        if (node.tagName === 'p') {
+            const first = kids.findIndex(isPicture), last = kids.map(isPicture).lastIndexOf(true);
+            if (first >= 0 && kids.slice(0, first).every(isBlank) && !kids.slice(last + 1).every(isBlank)) {
+                node.children = [...kids.slice(0, last + 1), { type: 'element', tagName: 'span', properties: { className: ['figCaption'] }, children: kids.slice(last + 1) }];
+            }
+        }
+        kids.forEach(visit);
+    };
+    return (tree: HastNode) => visit(tree);
+}
+
 const time = (t: BlogTitle) => Date.parse(t.date) || 0;
 
 const titleSorts: SortOption<BlogTitle>[] = [
@@ -74,7 +97,7 @@ const Page = ({ pagetitles, markdown, text, title } : { pagetitles?: BlogTitle[]
                 <Markdown
                     children={markdownText}
                     remarkPlugins={[remarkGfm, remarkMath]}
-                    rehypePlugins={[rehypeKatex, rehypeRaw]}
+                    rehypePlugins={[rehypeKatex, rehypeRaw, rehypeFigureCaptions]}
                     components={{
                         ...embeds,
                         code(props) {
